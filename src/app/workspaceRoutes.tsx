@@ -1,0 +1,20 @@
+import type { RouteObject } from 'react-router-dom'
+
+import { FacultyReviewsPage } from '../features/home/pages/FacultyReviewsPage'
+import { HomePage } from '../features/home/pages/HomePage'
+import { MyVitaePage } from '../features/home/pages/MyVitaePage'
+import { ReviewCyclesPage } from '../features/review-cycles/pages/ReviewCyclesPage'
+import { WorkspaceLayout } from './WorkspaceLayout'
+
+export const workspaceRoutes: RouteObject[] = [
+  {
+    path: '/',
+    element: <WorkspaceLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'my-vitae', element: <MyVitaePage /> },
+      { path: 'faculty-reviews', element: <FacultyReviewsPage /> },
+      { path: 'review-cycles', element: <ReviewCyclesPage /> },
+    ],
+  },
+]

@@ -72,7 +72,7 @@ export function FacultyOnboardingForm({
     >
       <div>
         <button type="button" className="text-button" onClick={onCancel}>
-          Back to Overview
+          Back to My Vitae
         </button>
         <h1
           id="onboarding-title"

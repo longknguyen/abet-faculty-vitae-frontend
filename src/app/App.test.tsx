@@ -1,20 +1,73 @@
-import { render, screen } from '@testing-library/react'
-import { afterEach, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, beforeEach, vi } from 'vitest'
 
 import { rememberWorkspaceLoading } from '../features/auth/netBadgeAuthentication'
-import { App } from './App'
+import { createHomeApi } from '../features/home/api/createHomeApi'
+import type { HomeData, RoleName } from '../features/home/model/homeSchemas'
+import { workspaceRoutes } from './workspaceRoutes'
 
-vi.mock('../features/home/api/createHomeApi', () => ({
-  createHomeApi: () => new Promise(() => undefined),
-}))
+vi.mock('../features/home/api/createHomeApi')
+
+const homeData: HomeData = {
+  currentUser: {
+    id: '0199f80f-3bf3-7ed1-b5f8-060591413962',
+    displayName: 'Test User',
+    surname: 'User',
+    roles: ['FACULTY', 'ADMIN'],
+  },
+  cycle: {
+    id: '0199f80f-3bf3-7ed1-b5f8-060591413963',
+    label: '2027–28',
+    departmentName: 'Computer Science',
+  },
+  personalVitae: null,
+  facultyRecords: [
+    {
+      professorId: '0199f80f-3bf3-7ed1-b5f8-060591413964',
+      facultyCycleRecordId: '0199f80f-3bf3-7ed1-b5f8-060591413965',
+      displayName: 'Casey Example',
+      status: 'SUBMITTED',
+      updatedAt: null,
+      version: 0,
+    },
+  ],
+  onboardingNeeded: false,
+}
+
+function mockWorkspace(roles: RoleName[], data: Partial<HomeData> = {}) {
+  const loadHome = vi.fn().mockResolvedValue({
+    ...homeData,
+    ...data,
+    currentUser: { ...homeData.currentUser, roles },
+  })
+  vi.mocked(createHomeApi).mockResolvedValue({
+    loadHome,
+    onboardFaculty: vi.fn(),
+    uploadCv: vi.fn(),
+    loadCvProcessingStatus: vi.fn(),
+  })
+  return loadHome
+}
+
+function renderWorkspace(path = '/') {
+  const router = createMemoryRouter(workspaceRoutes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+beforeEach(() => {
+  vi.mocked(createHomeApi).mockImplementation(() => new Promise(() => undefined))
+})
 
 afterEach(() => {
+  vi.resetAllMocks()
   globalThis.sessionStorage.clear()
 })
 
-describe('App', () => {
+describe('workspace routes', () => {
   it('renders a neutral opening state while authentication is unknown', () => {
-    render(<App />)
+    renderWorkspace()
 
     expect(screen.getByRole('status')).toHaveTextContent('Opening Vitae')
   })
@@ -22,8 +75,89 @@ describe('App', () => {
   it('renders the workspace skeleton after authentication has started', () => {
     rememberWorkspaceLoading()
 
-    render(<App />)
+    renderWorkspace()
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading your workspace')
+  })
+
+  it('lands dual-role users on My Vitae and opens the review queue on its own page', async () => {
+    const loadHome = mockWorkspace(['ADMIN', 'FACULTY'])
+    const router = renderWorkspace()
+
+    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/my-vitae')
+    expect(screen.getByRole('link', { name: 'My Vitae' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: 'Overview' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Review Cycles' })).toHaveAttribute('href', '/review-cycles')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Faculty Reviews' }))
+
+    expect(await screen.findByRole('heading', { name: 'Faculty Reviews' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/faculty-reviews')
+    expect(screen.getByRole('link', { name: 'Faculty Reviews' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: 'Casey Example' })).toBeInTheDocument()
+    expect(screen.getByText('1 awaiting review')).toBeInTheDocument()
+    expect(loadHome).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review Next Vitae' }))
+    expect(screen.getByRole('dialog', { name: 'Faculty Vitae' })).toHaveTextContent('Casey Example')
+  })
+
+  it.each(['/', '/my-vitae'])('shows Faculty Reviews for an admin-only user opening %s', async (path) => {
+    mockWorkspace(['ADMIN'], { facultyRecords: [], cycle: null })
+    const router = renderWorkspace(path)
+
+    expect(await screen.findByRole('heading', { name: 'Faculty Reviews' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/faculty-reviews')
+    expect(screen.queryByRole('link', { name: 'My Vitae' })).not.toBeInTheDocument()
+    expect(screen.getByText('No active review cycle')).toBeInTheDocument()
+    expect(screen.getByText('No vitae awaiting review')).toBeInTheDocument()
+    expect(screen.getByText('Showing 0 of 0 faculty')).toBeInTheDocument()
+  })
+
+  it.each(['/', '/faculty-reviews'])('shows My Vitae for a faculty-only user opening %s', async (path) => {
+    mockWorkspace(['FACULTY'], { facultyRecords: [] })
+    const router = renderWorkspace(path)
+
+    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/my-vitae')
+    expect(screen.queryByRole('link', { name: 'Faculty Reviews' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Review Cycles' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('opens an existing Faculty bookmark for a dual-role user', async () => {
+    mockWorkspace(['ADMIN', 'FACULTY'])
+    const router = renderWorkspace('/#faculty')
+
+    expect(await screen.findByRole('heading', { name: 'Faculty Reviews' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/faculty-reviews')
+  })
+
+  it('shows My Vitae before opening the prefilled onboarding form', async () => {
+    mockWorkspace(['FACULTY'], { onboardingNeeded: true, cycle: null })
+    renderWorkspace()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import CV' }))
+
+    expect(screen.getByRole('heading', { name: 'Your faculty profile.' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/given name/i)).toHaveValue('Test')
+    expect(screen.getByLabelText(/family name/i)).toHaveValue('User')
+    expect(screen.getByLabelText(/name shown on your vitae/i)).toHaveValue('Test User')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to My Vitae' }))
+    expect(screen.getByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+  })
+
+  it('opens the upload form when an onboarded faculty user imports a CV', async () => {
+    mockWorkspace(['FACULTY'])
+    renderWorkspace('/my-vitae')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import CV' }))
+
+    expect(screen.getByRole('dialog', { name: 'Import CV' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/choose a file/i)).toHaveAttribute('accept', expect.stringContaining('.docx'))
   })
 })
