@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import type { HomeData } from '../model/homeSchemas'
@@ -15,15 +16,20 @@ const emptyHome: HomeData = {
   personalVitae: null,
   facultyRecords: [],
   onboardingNeeded: false,
-
 }
 
 describe('HomeExperience', () => {
   it('renders the empty home returned by the API', () => {
-    render(<HomeExperience data={emptyHome}
-                           onOnboardFaculty={async () => {}}
-                           onboardingSubmitting={false}
-                           onboardingError={null}/>)
+    render(
+        <MemoryRouter>
+          <HomeExperience
+              data={emptyHome}
+              onOnboardFaculty={async () => {}}
+              onboardingSubmitting={false}
+              onboardingError={null}
+          />
+        </MemoryRouter>,
+    )
 
     expect(screen.getByRole('heading', { name: /your faculty vitae/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /faculty overview/i })).toBeInTheDocument()
@@ -44,12 +50,14 @@ describe('HomeExperience', () => {
     }
 
     render(
-        <HomeExperience
-            data={onboardingHome}
-            onOnboardFaculty={async () => {}}
-            onboardingSubmitting={false}
-            onboardingError={null}
-        />,
+        <MemoryRouter>
+          <HomeExperience
+              data={onboardingHome}
+              onOnboardFaculty={async () => {}}
+              onboardingSubmitting={false}
+              onboardingError={null}
+          />
+        </MemoryRouter>,
     )
 
     expect(screen.getByRole('heading', { name: /your faculty vitae/i })).toBeInTheDocument()

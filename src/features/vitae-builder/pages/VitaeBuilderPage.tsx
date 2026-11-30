@@ -1,4 +1,11 @@
-import { useState, type SyntheticEvent, type ReactNode } from 'react'
+
+import {
+    useEffect,
+    useRef,
+    useState,
+    type SyntheticEvent,
+    type ReactNode,
+} from 'react'
 import { Link } from 'react-router-dom'
 import {
     Award,
@@ -15,6 +22,11 @@ import {
 } from 'lucide-react'
 
 import { createInitialVitaeData } from '../model/initialVitaeData'
+import {
+    loadFacultyVitae,
+    saveFacultyVitae,
+} from '../api/FacultyVitaeApi'
+
 import type {
     ContributionEntry,
     CredentialEntry,
@@ -26,7 +38,7 @@ import type {
 
 type BaseEntry = { id: string; displayOrder: number }
 type DraftValue = string | number | boolean
-type FieldType = 'text' | 'date' | 'textarea' | 'select' | 'checkbox'
+type FieldType = 'text' | 'date' | 'month-year' | 'textarea' | 'bullets' | 'select' | 'checkbox'
 
 type FieldConfig<T> = {
     key: keyof T
@@ -153,17 +165,24 @@ function EditableEntryList<T extends BaseEntry>({
 
         setFormError('')
 
-        const existing = entries.find(
-            (entry) => entry.id === editingId,
-        )
+        const existing = entries.find((entry) => entry.id === editingId)
 
         const nextOrder = entries.length
             ? Math.max(...entries.map((entry) => entry.displayOrder)) + 1
             : 0
 
+        const cleanDraft = { ...draft }
+        fields
+            .filter((field) => field.type === 'month-year')
+            .forEach((field) => {
+                const key = String(field.key)
+                Reflect.deleteProperty(cleanDraft, `${key}Month`)
+                Reflect.deleteProperty(cleanDraft, `${key}Year`)
+            })
+
         const saved = {
             ...createEmpty(),
-            ...draft,
+            ...cleanDraft,
             id: editingId ?? makeId(),
             displayOrder: existing?.displayOrder ?? nextOrder,
         } as T
@@ -200,19 +219,12 @@ function EditableEntryList<T extends BaseEntry>({
         if (!draggedId || draggedId === targetId) return
 
         const reordered = [...entries]
-
-        const from = reordered.findIndex(
-            (entry) => entry.id === draggedId,
-        )
-
-        const to = reordered.findIndex(
-            (entry) => entry.id === targetId,
-        )
+        const from = reordered.findIndex((entry) => entry.id === draggedId)
+        const to = reordered.findIndex((entry) => entry.id === targetId)
 
         if (from < 0 || to < 0) return
 
         const moved = reordered[from]
-
         if (!moved) return
 
         reordered.splice(from, 1)
@@ -316,9 +328,82 @@ function EditableEntryList<T extends BaseEntry>({
                         {fields.map((field) => {
                             const key = String(field.key)
                             const value = draft[key]
-
                             const commonClass =
                                 'w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-white/15 dark:bg-slate-900 dark:text-white'
+
+                            if (field.type === 'bullets') {
+                                const bulletItems = String(value ?? '').split('\n')
+
+                                const updateBullet = (index: number, nextValue: string) => {
+                                    const updated = [...bulletItems]
+                                    updated[index] = nextValue
+
+                                    setDraft((current) => ({
+                                        ...current,
+                                        [key]: updated.join('\n'),
+                                    }))
+                                }
+
+                                const addBullet = () => {
+                                    setDraft((current) => ({
+                                        ...current,
+                                        [key]: `${String(current[key] ?? '')}${String(current[key] ?? '') ? '\n' : ''}`,
+                                    }))
+                                }
+
+                                const removeBullet = (index: number) => {
+                                    const updated = bulletItems.filter((_, i) => i !== index)
+
+                                    setDraft((current) => ({
+                                        ...current,
+                                        [key]: updated.join('\n'),
+                                    }))
+                                }
+
+                                return (
+                                    <div key={key} className="sm:col-span-2">
+                                        <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                            {field.label}
+                                        </label>
+
+                                        <div className="space-y-2">
+                                            {bulletItems.map((bullet, index) => (
+                                                <div key={index} className="flex items-center gap-2">
+                                                    <span className="text-slate-400">•</span>
+                                                    <input
+                                                        type="text"
+                                                        value={bullet}
+                                                        onChange={(event) => {
+                                                            updateBullet(index, event.target.value)
+                                                        }}
+                                                        placeholder="Enter a bullet point"
+                                                        className={commonClass}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            removeBullet(index)
+                                                        }}
+                                                        aria-label="Remove bullet"
+                                                        className="rounded p-2 text-red-600 hover:bg-red-50"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={addBullet}
+                                            className="mt-2 flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                                        >
+                                            <Plus size={14} />
+                                            Add bullet
+                                        </button>
+                                    </div>
+                                )
+                            }
 
                             if (field.type === 'checkbox') {
                                 return (
@@ -341,14 +426,86 @@ function EditableEntryList<T extends BaseEntry>({
                                 )
                             }
 
+                            if (field.type === 'month-year') {
+                                const dateValue = String(value ?? '')
+                                const [dateYear = '', dateMonth = ''] = dateValue.split('-')
+                                const selectedMonth = String(
+                                    draft[`${key}Month`] ?? dateMonth,
+                                )
+                                const selectedYear = String(
+                                    draft[`${key}Year`] ?? dateYear,
+                                )
+
+                                const updateMonthYear = (
+                                    part: 'month' | 'year',
+                                    nextValue: string,
+                                ) => {
+                                    const month = part === 'month' ? nextValue : selectedMonth
+                                    const year = part === 'year' ? nextValue : selectedYear
+
+                                    setDraft((current) => ({
+                                        ...current,
+                                        [`${key}Month`]: month,
+                                        [`${key}Year`]: year,
+                                        [key]: month && year ? `${year}-${month}-01` : '',
+                                    }))
+                                }
+
+                                return (
+                                    <div key={key}>
+                                        <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                            {field.label}
+                                            {field.required !== false ? ' *' : ''}
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <select
+                                                value={selectedMonth}
+                                                onChange={(event) => {
+                                                    updateMonthYear('month', event.target.value)
+                                                }}
+                                                className={commonClass}
+                                            >
+                                                <option value="">Select month</option>
+                                                {[
+                                                    'January', 'February', 'March',
+                                                    'April', 'May', 'June',
+                                                    'July', 'August', 'September',
+                                                    'October', 'November', 'December',
+                                                ].map((month, index) => (
+                                                    <option
+                                                        key={month}
+                                                        value={String(index + 1).padStart(2, '0')}
+                                                    >
+                                                        {month}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <select
+                                                value={selectedYear}
+                                                onChange={(event) => {
+                                                    updateMonthYear('year', event.target.value)
+                                                }}
+                                                className={commonClass}
+                                            >
+                                                <option value="">Select year</option>
+                                                {Array.from(
+                                                    { length: 100 },
+                                                    (_, index) => new Date().getFullYear() - index,
+                                                ).map((year) => (
+                                                    <option key={year} value={String(year)}>
+                                                        {year}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+                                )
+                            }
+
                             return (
                                 <div
                                     key={key}
-                                    className={
-                                        field.type === 'textarea'
-                                            ? 'sm:col-span-2'
-                                            : ''
-                                    }
+                                    className={field.type === 'textarea' ? 'sm:col-span-2' : ''}
                                 >
                                     <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
                                         {field.label}
@@ -367,15 +524,9 @@ function EditableEntryList<T extends BaseEntry>({
                                             }}
                                             className={commonClass}
                                         >
-                                            <option value="">
-                                                Select {field.label.toLowerCase()}
-                                            </option>
-
+                                            <option value="">Select {field.label.toLowerCase()}</option>
                                             {field.options?.map((option) => (
-                                                <option
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
+                                                <option key={option.value} value={option.value}>
                                                     {option.label}
                                                 </option>
                                             ))}
@@ -396,11 +547,7 @@ function EditableEntryList<T extends BaseEntry>({
                                         />
                                     ) : (
                                         <input
-                                            type={
-                                                field.type === 'date'
-                                                    ? 'date'
-                                                    : 'text'
-                                            }
+                                            type={field.type === 'date' ? 'date' : 'text'}
                                             required={field.required !== false}
                                             maxLength={field.maxLength}
                                             value={String(value ?? '')}
@@ -426,7 +573,6 @@ function EditableEntryList<T extends BaseEntry>({
                         >
                             Save
                         </button>
-
                         <button
                             type="button"
                             onClick={cancel}
@@ -511,21 +657,110 @@ const developmentFields: FieldConfig<ProfessionalDevelopmentEntry>[] = [
     { key: 'provider', label: 'Provider', required: false },
     { key: 'startDate', label: 'Start date', type: 'date', required: false },
     { key: 'endDate', label: 'End date', type: 'date', required: false },
-    { key: 'description', label: 'Description', type: 'textarea', required: false },
+    { key: 'description', label: 'Description', type: 'bullets', required: false },
 ]
 
-const contributionFields: FieldConfig<ContributionEntry>[] = [
+const serviceFields: FieldConfig<ContributionEntry>[] = [
+    { key: 'title', label: 'Opportunity title' },
+    { key: 'venueOrOrganisation', label: 'Organization', required: false },
+    { key: 'contributionDate', label: 'Month and year', type: 'month-year', required: false },
+    { key: 'description', label: 'Description', type: 'bullets', required: false },
+]
+
+const publicationFields: FieldConfig<ContributionEntry>[] = [
     { key: 'title', label: 'Title' },
     { key: 'citation', label: 'Citation', type: 'textarea', required: false },
     { key: 'venueOrOrganisation', label: 'Venue or organization', required: false },
     { key: 'contributionDate', label: 'Date', type: 'date', required: false },
-    { key: 'description', label: 'Description', type: 'textarea', required: false },
+    { key: 'description', label: 'Description', type: 'bullets', required: false },
 ]
 
 export function VitaeBuilderPage() {
     const [vitae, setVitae] = useState<VitaeData>(() =>
         createInitialVitaeData(''),
     )
+
+    const [loadStatus, setLoadStatus] = useState<
+        'loading' | 'ready' | 'error'
+    >('loading')
+
+    const [saveStatus, setSaveStatus] = useState<
+        'idle' | 'saving' | 'saved' | 'error'
+    >('idle')
+
+    const [loadAttempt, setLoadAttempt] = useState(0)
+
+    const autosaveInitialized = useRef(false)
+    const saveQueue = useRef<Promise<void>>(Promise.resolve())
+
+    // Load the faculty member's saved Vitae from PostgreSQL.
+    useEffect(() => {
+        let cancelled = false
+
+        async function load() {
+            setLoadStatus('loading')
+
+            try {
+                const data = await loadFacultyVitae()
+
+                if (cancelled) return
+
+                setVitae(data)
+                setLoadStatus('ready')
+                setSaveStatus('idle')
+            } catch (error) {
+                console.error('Failed to load faculty Vitae:', error)
+
+                if (!cancelled) {
+                    setLoadStatus('error')
+                }
+            }
+        }
+
+        void load()
+
+        return () => {
+            cancelled = true
+        }
+    }, [loadAttempt])
+
+    // Automatically save changes after a short pause.
+    useEffect(() => {
+        if (loadStatus !== 'ready') return
+
+        // Do not save the initial data received from the backend.
+        if (!autosaveInitialized.current) {
+            autosaveInitialized.current = true
+            return
+        }
+
+        const snapshot = vitae
+
+        const timeout = window.setTimeout(() => {
+            const operation = saveQueue.current
+                .catch(() => undefined)
+                .then(async () => {
+                    setSaveStatus('saving')
+                    await saveFacultyVitae(snapshot)
+                })
+
+            saveQueue.current = operation
+
+            void operation.then(
+                () => {
+                    setSaveStatus('saved')
+                },
+                (error: unknown) => {
+                    console.error('Failed to save faculty Vitae:', error)
+                    setSaveStatus('error')
+                },
+            )
+        }, 800)
+
+        return () => {
+            window.clearTimeout(timeout)
+        }
+    }, [vitae, loadStatus])
 
     const updateName = (name: string) => {
         setVitae((current) => ({ ...current, name }))
@@ -541,6 +776,35 @@ export function VitaeBuilderPage() {
                 (entry) => entry.experienceType !== 'ACADEMIC',
             ),
         }))
+    }
+
+    if (loadStatus === 'loading') {
+        return (
+            <main className="flex min-h-screen items-center justify-center">
+                <p className="text-sm text-slate-500">
+                    Loading your saved Vitae...
+                </p>
+            </main>
+        )
+    }
+
+    if (loadStatus === 'error') {
+        return (
+            <main className="flex min-h-screen flex-col items-center justify-center gap-4">
+                <p className="text-sm text-red-600">
+                    Unable to load your saved Vitae.
+                </p>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setLoadAttempt((current) => current + 1)
+                    }}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                >
+                    Try again
+                </button>
+            </main>
+        )
     }
 
     const experienceEntries = [
@@ -596,6 +860,22 @@ export function VitaeBuilderPage() {
                         margin: 0 !important;
                         padding: 0 !important;
                         box-shadow: none !important;
+                        color: #000 !important;
+                        background: #fff !important;
+                        font-family: Arial, Helvetica, sans-serif !important;
+                        font-size: 9.5pt !important;
+                        line-height: 1.3 !important;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+                    .vitae-pdf-document section {
+                        break-inside: auto;
+                    }
+                    .vitae-pdf-document .cv-entry {
+                        break-inside: avoid;
+                    }
+                    .vitae-pdf-document .cv-section-title {
+                        break-after: avoid;
                     }
                 }
             `}</style>
@@ -621,7 +901,34 @@ export function VitaeBuilderPage() {
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                    <span
+                        className={`text-xs font-medium ${
+                            saveStatus === 'error'
+                                ? 'text-red-600'
+                                : saveStatus === 'saved'
+                                    ? 'text-green-600'
+                                    : 'text-slate-500'
+                        }`}
+                        aria-live="polite"
+                    >
+                        {saveStatus === 'saving' && 'Saving changes...'}
+                        {saveStatus === 'saved' && 'All changes saved'}
+                        {saveStatus === 'error' && 'Save failed'}
+                    </span>
+
+                    {saveStatus === 'error' && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setVitae((current) => ({ ...current }))
+                            }}
+                            className="text-xs font-semibold text-blue-600 hover:underline"
+                        >
+                            Retry
+                        </button>
+                    )}
+
                     <button
                         type="button"
                         onClick={() => {
@@ -645,7 +952,6 @@ export function VitaeBuilderPage() {
                             <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
                                 Your Vitae Sections
                             </h2>
-
                             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                 Add, edit, delete, and reorder entries below.
                             </p>
@@ -663,10 +969,7 @@ export function VitaeBuilderPage() {
                             color="blue"
                             count={vitae.name.trim() ? 1 : 0}
                         >
-                            <FieldLabel htmlFor="vitae-name">
-                                Full name
-                            </FieldLabel>
-
+                            <FieldLabel htmlFor="vitae-name">Full name</FieldLabel>
                             <input
                                 id="vitae-name"
                                 value={vitae.name}
@@ -699,12 +1002,8 @@ export function VitaeBuilderPage() {
                                         education,
                                     }))
                                 }}
-                                getTitle={(entry) =>
-                                    `${entry.degree} in ${entry.discipline}`
-                                }
-                                getSubtitle={(entry) =>
-                                    `${entry.institution} · ${entry.graduationYear}`
-                                }
+                                getTitle={(entry) => `${entry.degree} in ${entry.discipline}`}
+                                getSubtitle={(entry) => `${entry.institution} · ${entry.graduationYear}`}
                                 addLabel="Add Education"
                                 formTitle="Education"
                             />
@@ -730,12 +1029,8 @@ export function VitaeBuilderPage() {
                                     employmentType: 'FULL_TIME',
                                 })}
                                 onChange={updateExperience}
-                                getTitle={(entry) =>
-                                    `${entry.positionTitle} · ${entry.organisation}`
-                                }
-                                getSubtitle={(entry) =>
-                                    `${entry.experienceType} · ${entry.startYear}–${entry.isCurrent ? 'Present' : entry.endYear}`
-                                }
+                                getTitle={(entry) => `${entry.positionTitle} · ${entry.organisation}`}
+                                getSubtitle={(entry) => `${entry.experienceType} · ${entry.startYear}–${entry.isCurrent ? 'Present' : entry.endYear}`}
                                 addLabel="Add Experience"
                                 formTitle="Experience"
                             />
@@ -765,14 +1060,7 @@ export function VitaeBuilderPage() {
                                     }))
                                 }}
                                 getTitle={(entry) => entry.name}
-                                getSubtitle={(entry) =>
-                                    [
-                                        entry.issuingOrganisation,
-                                        entry.credentialType,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')
-                                }
+                                getSubtitle={(entry) => [entry.issuingOrganisation, entry.credentialType].filter(Boolean).join(' · ')}
                                 addLabel="Add Credential"
                                 formTitle="Credential"
                             />
@@ -801,15 +1089,7 @@ export function VitaeBuilderPage() {
                                     }))
                                 }}
                                 getTitle={(entry) => entry.activityName}
-                                getSubtitle={(entry) =>
-                                    [
-                                        entry.provider,
-                                        entry.startDate,
-                                        entry.endDate,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')
-                                }
+                                getSubtitle={(entry) => [entry.provider, entry.startDate, entry.endDate].filter(Boolean).join(' · ')}
                                 addLabel="Add Professional Development"
                                 formTitle="Professional Development Activity"
                             />
@@ -824,12 +1104,11 @@ export function VitaeBuilderPage() {
                             <div className="space-y-5">
                                 <div>
                                     <p className="mb-2 border-b border-slate-200 pb-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">
-                                        Service
+                                        Opportunities
                                     </p>
-
                                     <EditableEntryList<ContributionEntry>
                                         entries={vitae.service}
-                                        fields={contributionFields}
+                                        fields={serviceFields}
                                         createEmpty={() => ({
                                             contributionType: 'SERVICE',
                                             title: '',
@@ -845,12 +1124,9 @@ export function VitaeBuilderPage() {
                                             }))
                                         }}
                                         getTitle={(entry) => entry.title}
-                                        getSubtitle={(entry) =>
-                                            entry.venueOrOrganisation ||
-                                            entry.contributionDate
-                                        }
-                                        addLabel="Add Service Entry"
-                                        formTitle="Service Entry"
+                                        getSubtitle={(entry) => entry.venueOrOrganisation || formatOpportunityDate(entry.contributionDate)}
+                                        addLabel="Add Opportunity"
+                                        formTitle="Opportunity"
                                     />
                                 </div>
 
@@ -858,10 +1134,9 @@ export function VitaeBuilderPage() {
                                     <p className="mb-2 border-b border-slate-200 pb-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-200">
                                         Publications / Presentations
                                     </p>
-
                                     <EditableEntryList<ContributionEntry>
                                         entries={vitae.publicationsPresentations}
-                                        fields={contributionFields}
+                                        fields={publicationFields}
                                         createEmpty={() => ({
                                             contributionType: 'PUBLICATION_PRESENTATION',
                                             title: '',
@@ -877,10 +1152,7 @@ export function VitaeBuilderPage() {
                                             }))
                                         }}
                                         getTitle={(entry) => entry.title}
-                                        getSubtitle={(entry) =>
-                                            entry.citation ||
-                                            entry.venueOrOrganisation
-                                        }
+                                        getSubtitle={(entry) => entry.citation || entry.venueOrOrganisation}
                                         addLabel="Add Publication / Presentation"
                                         formTitle="Publication / Presentation"
                                     />
@@ -894,20 +1166,16 @@ export function VitaeBuilderPage() {
                     <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm dark:border-white/10 dark:bg-slate-800">
                         <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-slate-900">
                             <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                                <FileText
-                                    size={16}
-                                    className="text-blue-700 dark:text-blue-400"
-                                />
+                                <FileText size={16} className="text-blue-700 dark:text-blue-400" />
                                 Live document preview
                             </div>
-
                             <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
                                 Preview
                             </span>
                         </div>
 
                         <div className="overflow-x-auto p-4 sm:p-6">
-                            <div className="vitae-pdf-document mx-auto min-h-[850px] w-full max-w-[565px] bg-white px-10 py-12 font-[Arial] text-[10pt] leading-[1.5] text-black shadow-lg sm:px-14 sm:py-14">
+                            <div className="vitae-pdf-document mx-auto min-h-[850px] w-full max-w-[565px] bg-white px-10 py-12 font-[Arial] text-[9.5pt] leading-[1.3] text-black shadow-lg sm:px-14 sm:py-14">
                                 <h1 className="border-b border-slate-500 pb-3 text-center text-base font-bold uppercase">
                                     {vitae.name || 'Your Name'}
                                 </h1>
@@ -967,22 +1235,18 @@ export function VitaeBuilderPage() {
                                 </PreviewSection>
 
                                 <PreviewSection title="5. Contributions to the Discipline">
-                                    <p className="mb-1 font-bold">Service</p>
-
+                                    <p className="mb-1 font-bold">Opportunities</p>
                                     {sortedService.map((entry) => (
                                         <CvEntry
                                             key={entry.id}
-                                            date={formatCvDate(entry.contributionDate)}
+                                            date={formatOpportunityDate(entry.contributionDate)}
                                             title={entry.title}
                                             subtitle={entry.venueOrOrganisation || undefined}
                                             detail={entry.description || undefined}
                                         />
                                     ))}
 
-                                    <p className="mb-1 mt-3 font-bold">
-                                        Publications / Presentations
-                                    </p>
-
+                                    <p className="mb-1 mt-3 font-bold">Publications / Presentations</p>
                                     {sortedPublications.map((entry) => (
                                         <CvEntry
                                             key={entry.id}
@@ -993,7 +1257,6 @@ export function VitaeBuilderPage() {
                                         />
                                     ))}
                                 </PreviewSection>
-
                             </div>
                         </div>
 
@@ -1114,8 +1377,8 @@ function PreviewSection({
     children: ReactNode
 }) {
     return (
-        <section className="mt-5 break-inside-avoid">
-            <h2 className="mb-2 border-b border-slate-300 pb-1 text-[10pt] font-bold uppercase">
+        <section className="mt-4">
+            <h2 className="cv-section-title mb-2 border-b border-black pb-1 text-[10pt] font-bold uppercase tracking-wide">
                 {title}
             </h2>
             <div className="space-y-2">{children}</div>
@@ -1136,16 +1399,16 @@ function CvEntry({
     detail?: string
     details?: string[]
 }) {
-    const bulletItems = [...(details ?? []), ...(detail ? [detail] : [])]
+    const bulletItems = [
+        ...(details ?? []),
+        ...(detail ? detail.split('\n').filter((item) => item.trim()) : []),
+    ]
 
     return (
-        <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 break-inside-avoid text-[10pt] leading-[1.35]">
-            <div className="pt-0.5 text-left text-[9pt] text-slate-700">
-                {date}
-            </div>
+        <div className="cv-entry grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 text-[9.5pt] leading-[1.3]">
             <div className="min-w-0">
                 <p className="font-bold">{title}</p>
-                {subtitle && <p>{subtitle}</p>}
+                {subtitle && <p className="italic">{subtitle}</p>}
                 {bulletItems.length > 0 && (
                     <ul className="mt-1 list-disc space-y-0.5 pl-4">
                         {bulletItems.map((item, index) => (
@@ -1153,6 +1416,9 @@ function CvEntry({
                         ))}
                     </ul>
                 )}
+            </div>
+            <div className="whitespace-nowrap pt-0.5 text-right text-[9pt] text-black">
+                {date}
             </div>
         </div>
     )
@@ -1164,6 +1430,16 @@ function formatCvDate(value: string) {
     if (!year || !month) return value
     return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('en-US', {
         month: 'short',
+        year: 'numeric',
+    })
+}
+
+function formatOpportunityDate(value: string) {
+    if (!value) return ''
+    const [year, month] = value.split('-')
+    if (!year || !month) return ''
+    return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('en-US', {
+        month: 'long',
         year: 'numeric',
     })
 }
