@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import type { HomeData } from '../model/homeSchemas'
@@ -17,17 +18,22 @@ const emptyHome: HomeData = {
   personalVitae: null,
   facultyRecords: [],
   onboardingNeeded: false,
-
 }
 
 describe('HomeExperience', () => {
   it('renders the empty home returned by the API', () => {
-    render(<HomeExperience data={emptyHome}
-                           onOnboardFaculty={async () => {}}
-                           onboardingSubmitting={false}
-                           onboardingError={null}
-                           cvUploadState={idleUpload}
-                           onUploadCv={async () => {}} />)
+    render(
+        <MemoryRouter>
+          <HomeExperience
+              data={emptyHome}
+              onOnboardFaculty={async () => {}}
+              onboardingSubmitting={false}
+              onboardingError={null}
+              cvUploadState={idleUpload}
+              onUploadCv={async () => {}}
+          />
+        </MemoryRouter>,
+    )
 
     expect(screen.getByRole('heading', { name: /your faculty vitae/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /faculty overview/i })).toBeInTheDocument()
@@ -48,14 +54,16 @@ describe('HomeExperience', () => {
     }
 
     render(
-        <HomeExperience
-            data={onboardingHome}
-            onOnboardFaculty={async () => {}}
-            onboardingSubmitting={false}
-            onboardingError={null}
-            cvUploadState={idleUpload}
-            onUploadCv={async () => {}}
-        />,
+        <MemoryRouter>
+          <HomeExperience
+              data={onboardingHome}
+              onOnboardFaculty={async () => {}}
+              onboardingSubmitting={false}
+              onboardingError={null}
+              cvUploadState={idleUpload}
+              onUploadCv={async () => {}}
+          />
+        </MemoryRouter>,
     )
 
     expect(screen.getByRole('heading', { name: /your faculty vitae/i })).toBeInTheDocument()
@@ -85,14 +93,16 @@ describe('HomeExperience', () => {
     }
 
     render(
-      <HomeExperience
-        data={activeCycleHome}
-        onOnboardFaculty={async () => {}}
-        onboardingSubmitting={false}
-        onboardingError={null}
-        cvUploadState={idleUpload}
-        onUploadCv={async () => {}}
-      />,
+        <MemoryRouter>
+          <HomeExperience
+              data={activeCycleHome}
+              onOnboardFaculty={async () => {}}
+              onboardingSubmitting={false}
+              onboardingError={null}
+              cvUploadState={idleUpload}
+              onUploadCv={async () => {}}
+          />
+        </MemoryRouter>,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /import cv/i }))

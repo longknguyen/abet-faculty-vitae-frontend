@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, FileText } from 'lucide-react'
 import type { HomeData } from '../model/homeSchemas'
 import type { CvUploadState } from '../hooks/useHomeController'
 import { DocumentPreview } from './DocumentPreview'
+import { Link } from 'react-router-dom'
 
 interface PersonalVitaeSectionProps {
   cycle: HomeData['cycle']
@@ -68,6 +69,9 @@ export function PersonalVitaeSection({
               >
                 Import CV
               </button>
+              <Link to="/build-vitae" className="text-button mt-4">
+                Build Manually <ArrowRight aria-hidden="true" size={17} />
+              </Link>
               {cycle !== null && !onboardingNeeded && uploadState.status === 'processing' && (
                 <p className="mt-3 text-xs text-slate-500 dark:text-slate-400" role="status">
                   {uploadState.filename} · Processing
