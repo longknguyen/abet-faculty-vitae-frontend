@@ -29,15 +29,11 @@ describe('HomeExperience', () => {
               onOnboardFaculty={async () => {}}
               onboardingSubmitting={false}
               onboardingError={null}
+              cvUploadState={idleUpload}
+              onUploadCv={async () => {}}
           />
         </MemoryRouter>,
     )
-    render(<HomeExperience data={emptyHome}
-                           onOnboardFaculty={async () => {}}
-                           onboardingSubmitting={false}
-                           onboardingError={null}
-                           cvUploadState={idleUpload}
-                           onUploadCv={async () => {}} />)
 
     expect(screen.getByRole('heading', { name: /your faculty vitae/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /faculty overview/i })).toBeInTheDocument()
@@ -64,16 +60,10 @@ describe('HomeExperience', () => {
               onOnboardFaculty={async () => {}}
               onboardingSubmitting={false}
               onboardingError={null}
+              cvUploadState={idleUpload}
+              onUploadCv={async () => {}}
           />
         </MemoryRouter>,
-        <HomeExperience
-            data={onboardingHome}
-            onOnboardFaculty={async () => {}}
-            onboardingSubmitting={false}
-            onboardingError={null}
-            cvUploadState={idleUpload}
-            onUploadCv={async () => {}}
-        />,
     )
 
     expect(screen.getByRole('heading', { name: /your faculty vitae/i })).toBeInTheDocument()
@@ -103,14 +93,16 @@ describe('HomeExperience', () => {
     }
 
     render(
-      <HomeExperience
-        data={activeCycleHome}
-        onOnboardFaculty={async () => {}}
-        onboardingSubmitting={false}
-        onboardingError={null}
-        cvUploadState={idleUpload}
-        onUploadCv={async () => {}}
-      />,
+        <MemoryRouter>
+          <HomeExperience
+              data={activeCycleHome}
+              onOnboardFaculty={async () => {}}
+              onboardingSubmitting={false}
+              onboardingError={null}
+              cvUploadState={idleUpload}
+              onUploadCv={async () => {}}
+          />
+        </MemoryRouter>,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /import cv/i }))
