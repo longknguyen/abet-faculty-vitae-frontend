@@ -6,7 +6,7 @@ import {
     type SyntheticEvent,
     type ReactNode,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import {
     Award,
     BookOpen,
@@ -21,6 +21,7 @@ import {
     UserRound,
 } from 'lucide-react'
 
+import { useWorkspace } from '../../../app/workspaceContext'
 import { createInitialVitaeData } from '../model/initialVitaeData'
 import {
     loadFacultyVitae,
@@ -676,6 +677,16 @@ const publicationFields: FieldConfig<ContributionEntry>[] = [
 ]
 
 export function VitaeBuilderPage() {
+    const { data } = useWorkspace()
+
+    if (!data.currentUser.roles.includes('FACULTY')) {
+        return <Navigate to="/" replace />
+    }
+
+    return <VitaeBuilder />
+}
+
+function VitaeBuilder() {
     const [vitae, setVitae] = useState<VitaeData>(() =>
         createInitialVitaeData(''),
     )
@@ -882,8 +893,8 @@ export function VitaeBuilderPage() {
             <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <div className="mb-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <Link to="/" className="hover:text-blue-600">
-                            My workspace
+                        <Link to="/my-vitae" className="hover:text-blue-600">
+                            My Vitae
                         </Link>
                         <span>/</span>
                         <span className="font-medium text-blue-700 dark:text-blue-400">
@@ -939,8 +950,8 @@ export function VitaeBuilderPage() {
                         <FileText size={16} />
                         Download PDF
                     </button>
-                    <Link to="/" className="text-button">
-                        Back to Overview
+                    <Link to="/my-vitae" className="text-button">
+                        Back to My Vitae
                     </Link>
                 </div>
             </div>

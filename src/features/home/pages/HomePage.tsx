@@ -1,17 +1,16 @@
+import { Navigate, useLocation } from 'react-router-dom'
+
 import { useWorkspace } from '../../../app/workspaceContext'
-import { HomeExperience } from './HomeExperience'
 
 export function HomePage() {
-  const workspace = useWorkspace()
+  const { data } = useWorkspace()
+  const { hash } = useLocation()
+  const { roles } = data.currentUser
 
-  return (
-    <HomeExperience
-      data={workspace.data}
-      onOnboardFaculty={workspace.onOnboardFaculty}
-      onboardingSubmitting={workspace.onboardingSubmitting}
-      onboardingError={workspace.onboardingError}
-      cvUploadState={workspace.cvUploadState}
-      onUploadCv={workspace.onUploadCv}
-    />
-  )
+  // Preserve bookmarks to the former Faculty section when the user can access it.
+  if (hash === '#faculty' && roles.includes('ADMIN')) {
+    return <Navigate to="/faculty-reviews" replace />
+  }
+
+  return <Navigate to={roles.includes('FACULTY') ? '/my-vitae' : '/faculty-reviews'} replace />
 }
