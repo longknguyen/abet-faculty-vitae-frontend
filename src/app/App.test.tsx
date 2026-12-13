@@ -5,9 +5,12 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { rememberWorkspaceLoading } from '../features/auth/netBadgeAuthentication'
 import { createHomeApi } from '../features/home/api/createHomeApi'
 import type { HomeData, RoleName } from '../features/home/model/homeSchemas'
+import { loadFacultyVitae } from '../features/vitae-builder/api/FacultyVitaeApi'
+import { createInitialVitaeData } from '../features/vitae-builder/model/initialVitaeData'
 import { workspaceRoutes } from './workspaceRoutes'
 
 vi.mock('../features/home/api/createHomeApi')
+vi.mock('../features/vitae-builder/api/FacultyVitaeApi')
 
 const homeData: HomeData = {
   currentUser: {
@@ -105,7 +108,7 @@ describe('workspace routes', () => {
     expect(screen.getByRole('dialog', { name: 'Faculty Vitae' })).toHaveTextContent('Casey Example')
   })
 
-  it.each(['/', '/my-vitae'])('shows Faculty Reviews for an admin-only user opening %s', async (path) => {
+  it.each(['/', '/my-vitae', '/build-vitae'])('shows Faculty Reviews for an admin-only user opening %s', async (path) => {
     mockWorkspace(['ADMIN'], { facultyRecords: [], cycle: null })
     const router = renderWorkspace(path)
 
@@ -115,6 +118,7 @@ describe('workspace routes', () => {
     expect(screen.getByText('No active review cycle')).toBeInTheDocument()
     expect(screen.getByText('No vitae awaiting review')).toBeInTheDocument()
     expect(screen.getByText('Showing 0 of 0 faculty')).toBeInTheDocument()
+    expect(loadFacultyVitae).not.toHaveBeenCalled()
   })
 
   it.each(['/', '/faculty-reviews'])('shows My Vitae for a faculty-only user opening %s', async (path) => {
@@ -159,5 +163,23 @@ describe('workspace routes', () => {
 
     expect(screen.getByRole('dialog', { name: 'Import CV' })).toBeInTheDocument()
     expect(screen.getByLabelText(/choose a file/i)).toHaveAttribute('accept', expect.stringContaining('.docx'))
+  })
+
+  it('opens the manual builder from My Vitae and returns to the same workspace', async () => {
+    const loadHome = mockWorkspace(['FACULTY', 'ADMIN'])
+    vi.mocked(loadFacultyVitae).mockResolvedValue(createInitialVitaeData('Test User'))
+    const router = renderWorkspace()
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Build Manually' }))
+
+    expect(await screen.findByRole('heading', { name: 'Build Your Vitae' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/build-vitae')
+    expect(loadFacultyVitae).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to My Vitae' }))
+
+    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/my-vitae')
+    expect(loadHome).toHaveBeenCalledTimes(1)
   })
 })

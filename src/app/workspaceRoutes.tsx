@@ -4,6 +4,7 @@ import { FacultyReviewsPage } from '../features/home/pages/FacultyReviewsPage'
 import { HomePage } from '../features/home/pages/HomePage'
 import { MyVitaePage } from '../features/home/pages/MyVitaePage'
 import { ReviewCyclesPage } from '../features/review-cycles/pages/ReviewCyclesPage'
+import { VitaeBuilderPage } from '../features/vitae-builder/pages/VitaeBuilderPage'
 import { WorkspaceLayout } from './WorkspaceLayout'
 
 export const workspaceRoutes: RouteObject[] = [
@@ -15,6 +16,7 @@ export const workspaceRoutes: RouteObject[] = [
       { path: 'my-vitae', element: <MyVitaePage /> },
       { path: 'faculty-reviews', element: <FacultyReviewsPage /> },
       { path: 'review-cycles', element: <ReviewCyclesPage /> },
+      { path: 'build-vitae', element: <VitaeBuilderPage /> },
     ],
   },
 ]
