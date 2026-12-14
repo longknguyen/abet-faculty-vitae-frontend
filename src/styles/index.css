@@ -248,6 +248,17 @@ input {
   }
 }
 
+@media screen and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vitae-option-card {
+    transition: translate 160ms ease-out, scale 160ms ease-out;
+  }
+
+  li:hover > .vitae-option-card:not(:active) {
+    translate: 0 -0.25rem;
+    scale: 1.025;
+  }
+}
+
 @keyframes vitae-welcome-title {
   0%,
   100% {
