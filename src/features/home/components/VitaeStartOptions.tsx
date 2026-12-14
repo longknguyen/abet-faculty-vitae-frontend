@@ -1,3 +1,4 @@
+import { ClipboardPaste, FilePenLine, FileUp } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -34,6 +35,7 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
             aria-describedby="start-import-description"
             onClick={onImport}
           >
+            <FileUp aria-hidden="true" className="vitae-option-icon" />
             <span id="start-import-title" className="font-semibold">Import CV</span>
             <span id="start-import-description" className="vitae-option-description">
               {importUnavailable ?? 'Upload a PDF or Word document to create draft entries.'}
@@ -48,6 +50,7 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
             aria-labelledby="start-paste-title"
             aria-describedby="start-paste-description"
           >
+            <ClipboardPaste aria-hidden="true" className="vitae-option-icon" />
             <span id="start-paste-title" className="font-semibold">Paste CV Text</span>
             <span id="start-paste-description" className="vitae-option-description">Coming soon.</span>
           </button>
@@ -60,6 +63,7 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
             aria-labelledby="start-manual-title"
             aria-describedby="start-manual-description"
           >
+            <FilePenLine aria-hidden="true" className="vitae-option-icon" />
             <span id="start-manual-title" className="font-semibold">Build Manually</span>
             <span id="start-manual-description" className="vitae-option-description">
               Add your education, experience, and other entries yourself.

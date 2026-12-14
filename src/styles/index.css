@@ -77,6 +77,17 @@ input {
   opacity: 1;
 }
 
+.vitae-option-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: light-dark(#006cdb, #9ac8ff);
+  stroke-width: 1.75;
+}
+
+.vitae-option-card:disabled .vitae-option-icon {
+  color: inherit;
+}
+
 .vitae-option-description {
   color: light-dark(#475569, #cbd5e1);
   font-size: 0.875rem;
