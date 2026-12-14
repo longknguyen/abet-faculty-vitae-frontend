@@ -200,7 +200,7 @@ input {
 
   .vitae-introduction > h1,
   .vitae-introduction-copy > p,
-  .vitae-introduction > button {
+  .vitae-introduction-copy > button {
     animation: vitae-step-enter 480ms ease-out both;
   }
 
@@ -212,11 +212,11 @@ input {
     animation-delay: 310ms;
   }
 
-  .vitae-introduction > button {
+  .vitae-introduction-copy > button {
     animation-delay: 460ms;
   }
 
-  .vitae-introduction > button:focus-visible {
+  .vitae-introduction-copy > button:focus-visible {
     animation: none;
   }
 
