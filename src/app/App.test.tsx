@@ -198,7 +198,7 @@ describe('workspace routes', () => {
     expect(screen.getByLabelText(/family name/i)).toHaveValue('User')
     expect(screen.getByLabelText(/name shown on your vitae/i)).toHaveValue('Test User')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Introduction' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByRole('heading', { name: 'About Vitae...' })).toHaveFocus()
     expect(onboardFaculty).not.toHaveBeenCalled()
   })

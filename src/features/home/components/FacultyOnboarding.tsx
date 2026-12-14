@@ -73,14 +73,11 @@ export function FacultyOnboardingForm({
       aria-labelledby="onboarding-title"
       className="vitae-profile w-full max-w-2xl"
     >
-      <button type="button" className="text-button" onClick={onBack} disabled={submitting}>
-        Back to Introduction
-      </button>
       <h1
         id="onboarding-title"
         ref={heading}
         tabIndex={-1}
-        className="onboarding-step-title mt-4 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
+        className="onboarding-step-title text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
       >
         Information on File
       </h1>
@@ -161,9 +158,14 @@ export function FacultyOnboardingForm({
           <p role="alert" className="mt-5 text-sm text-red-600 dark:text-red-300">{error}</p>
         )}
 
-        <button type="submit" disabled={submitting} className="primary-button vitae-action mt-6">
-          {submitting ? 'Continuing…' : 'Continue'}
-        </button>
+        <div className="vitae-profile-actions mt-6 flex items-center justify-between gap-4">
+          <button type="button" className="text-button vitae-action" onClick={onBack} disabled={submitting}>
+            Back
+          </button>
+          <button type="submit" disabled={submitting} className="primary-button vitae-action">
+            {submitting ? 'Continuing…' : 'Continue'}
+          </button>
+        </div>
       </form>
     </section>
   )
