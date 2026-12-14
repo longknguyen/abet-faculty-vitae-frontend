@@ -282,14 +282,24 @@ describe('workspace routes', () => {
     expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
   })
 
-  it('opens the upload form when an onboarded faculty user imports a CV', async () => {
-    mockWorkspace(['FACULTY'], { personalVitae: draftVitae })
+  it('offers the same edit action and keeps the source CV details after import', async () => {
+    mockWorkspace(['FACULTY'], {
+      personalVitae: {
+        ...draftVitae,
+        sourceCv: {
+          uploadId: '0199f80f-3bf3-7ed1-b5f8-060591413967',
+          originalFilename: 'vitae.pdf',
+          jobStatus: 'SUCCEEDED',
+          processingStage: 'COMPLETE',
+        },
+      },
+    })
     renderWorkspace('/my-vitae')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Import CV' }))
-
-    expect(screen.getByRole('dialog', { name: 'Import CV' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/choose a file/i)).toHaveAttribute('accept', expect.stringContaining('.docx'))
+    expect(await screen.findByRole('link', { name: 'Edit My Vitae' })).toHaveAttribute('href', '/build-vitae')
+    expect(screen.getByText('vitae.pdf')).toBeInTheDocument()
+    expect(screen.getByText('Your Next Step')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
   })
 
   it('opens the manual builder from My Vitae and returns to the same workspace', async () => {
@@ -297,7 +307,10 @@ describe('workspace routes', () => {
     vi.mocked(loadFacultyVitae).mockResolvedValue(createInitialVitaeData('Test User'))
     const router = renderWorkspace()
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Build Manually' }))
+    const edit = await screen.findByRole('link', { name: 'Edit My Vitae' })
+    expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Build Manually' })).not.toBeInTheDocument()
+    fireEvent.click(edit)
 
     expect(await screen.findByRole('heading', { name: 'Build Your Vitae' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/build-vitae')

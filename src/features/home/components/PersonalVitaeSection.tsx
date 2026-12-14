@@ -1,15 +1,13 @@
-import { ArrowRight, ArrowUpRight, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import type { HomeData } from '../model/homeSchemas'
 import type { CvUploadState } from '../hooks/useHomeController'
 import { DocumentPreview } from './DocumentPreview'
-import { Link } from 'react-router-dom'
 
 interface PersonalVitaeSectionProps {
   cycle: HomeData['cycle']
   displayName: string
-  importUnavailable: string | null
-  onStartImport: () => void
   personalVitae: HomeData['personalVitae']
   surname: string | null
   uploadState: CvUploadState
@@ -18,8 +16,6 @@ interface PersonalVitaeSectionProps {
 export function PersonalVitaeSection({
   cycle,
   displayName,
-  importUnavailable,
-  onStartImport,
   personalVitae,
   surname,
   uploadState,
@@ -34,7 +30,6 @@ export function PersonalVitaeSection({
   const cycleSummary = cycle === null
     ? cycleLabel
     : `${cycle.label} · ${cycle.departmentName}`
-  const importAvailable = importUnavailable === null
 
   return (
     <section id="my-vitae" aria-labelledby="personal-vitae-title">
@@ -47,42 +42,18 @@ export function PersonalVitaeSection({
             Your faculty<br />vitae.
           </h1>
           <p className="mt-5 text-base text-slate-500 dark:text-slate-300">{cycleSummary}</p>
-          {hasImportedCv ? (
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <button type="button" className="primary-button">Continue Reviewing <ArrowRight aria-hidden="true" size={17} /></button>
-              <button type="button" className="text-button">Preview Vitae <ArrowUpRight aria-hidden="true" size={16} /></button>
-            </div>
-          ) : (
-            <>
-              <p id="vitae-import-description" className="mt-7 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {importUnavailable ?? 'Import your current CV to begin creating your ABET faculty vitae.'}
-              </p>
-              <button
-                type="button"
-                className="primary-button mt-5"
-                disabled={!importAvailable}
-                aria-describedby="vitae-import-description"
-                onClick={onStartImport}
-              >
-                Import CV
-              </button>
-              <Link to="/build-vitae" className="text-button mt-4">
-                Build Manually <ArrowRight aria-hidden="true" size={17} />
-              </Link>
-              {importAvailable && uploadState.status === 'processing' && (
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400" role="status">
-                  {uploadState.filename} · Processing
-                </p>
-              )}
-              {importAvailable && uploadState.status === 'failed' && (
-                <p className="mt-3 text-xs text-red-600 dark:text-red-300" role="alert">
-                  {uploadState.message}
-                </p>
-              )}
-              {importAvailable && uploadState.status === 'idle' && (
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">PDF or DOCX</p>
-              )}
-            </>
+          <Link to="/build-vitae" className="primary-button mt-7">
+            Edit My Vitae
+          </Link>
+          {uploadState.status === 'processing' && (
+            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400" role="status">
+              {uploadState.filename} · Processing
+            </p>
+          )}
+          {uploadState.status === 'failed' && (
+            <p className="mt-3 text-xs text-red-600 dark:text-red-300" role="alert">
+              {uploadState.message}
+            </p>
           )}
         </div>
         <div className="relative grid min-h-96 place-items-center px-4 py-6">
