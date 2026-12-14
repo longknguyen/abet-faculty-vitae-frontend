@@ -20,16 +20,16 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
         id="vitae-start-title"
         ref={heading}
         tabIndex={-1}
-        className="onboarding-step-title vitae-step-enter text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
+        className="onboarding-step-title vitae-pop-in text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
       >
         How Would You Like to Start?
       </h1>
 
-      <ul className="vitae-step-enter mt-8 grid gap-4 md:grid-cols-3">
+      <ul className="mt-8 grid gap-4 md:grid-cols-3">
         <li className="flex">
           <button
             type="button"
-            className="vitae-option-card vitae-action"
+            className="vitae-option-card vitae-action vitae-pop-in [--vitae-pop-order:1]"
             disabled={importUnavailable !== null}
             aria-labelledby="start-import-title"
             aria-describedby="start-import-description"
@@ -45,7 +45,7 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
         <li className="flex">
           <button
             type="button"
-            className="vitae-option-card"
+            className="vitae-option-card vitae-pop-in [--vitae-pop-order:2]"
             disabled
             aria-labelledby="start-paste-title"
             aria-describedby="start-paste-description"
@@ -59,7 +59,7 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
           <Link
             to="/build-vitae"
             replace
-            className="vitae-option-card vitae-action"
+            className="vitae-option-card vitae-action vitae-pop-in [--vitae-pop-order:3]"
             aria-labelledby="start-manual-title"
             aria-describedby="start-manual-description"
           >

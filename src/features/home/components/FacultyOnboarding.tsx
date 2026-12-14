@@ -71,23 +71,23 @@ export function FacultyOnboardingForm({
     <section
       id="faculty-onboarding"
       aria-labelledby="onboarding-title"
-      className="vitae-profile w-full max-w-2xl"
+      className="w-full max-w-2xl"
     >
       <h1
         id="onboarding-title"
         ref={heading}
         tabIndex={-1}
-        className="onboarding-step-title text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
+        className="onboarding-step-title vitae-pop-in origin-left text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
       >
         Information on File
       </h1>
-      <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+      <p className="vitae-pop-in mt-3 origin-left text-sm leading-6 text-slate-600 [--vitae-pop-order:1] dark:text-slate-300">
         Review these details and make any changes needed for your faculty vitae.
       </p>
 
       <form className="mt-7 border-t border-[#24103e20] pt-7 dark:border-[#eee1ff27]" onSubmit={handleSubmit}>
         <fieldset className="grid gap-5 sm:grid-cols-2" disabled={submitting}>
-          <div>
+          <div className="vitae-pop-in [--vitae-pop-order:2]">
             <label htmlFor="givenName" className="text-sm font-medium">Given Name *</label>
             <input
               id="givenName"
@@ -101,7 +101,7 @@ export function FacultyOnboardingForm({
             />
           </div>
 
-          <div>
+          <div className="vitae-pop-in [--vitae-pop-order:3]">
             <label htmlFor="middleName" className="text-sm font-medium">Middle Name</label>
             <input
               id="middleName"
@@ -114,7 +114,7 @@ export function FacultyOnboardingForm({
             />
           </div>
 
-          <div>
+          <div className="vitae-pop-in [--vitae-pop-order:4]">
             <label htmlFor="familyName" className="text-sm font-medium">Family Name *</label>
             <input
               id="familyName"
@@ -128,7 +128,7 @@ export function FacultyOnboardingForm({
             />
           </div>
 
-          <div>
+          <div className="vitae-pop-in [--vitae-pop-order:5]">
             <label htmlFor="suffix" className="text-sm font-medium">Suffix</label>
             <input
               id="suffix"
@@ -140,7 +140,7 @@ export function FacultyOnboardingForm({
               className={inputClass}
             />
           </div>
-          <div className="sm:col-span-2">
+          <div className="vitae-pop-in [--vitae-pop-order:6] sm:col-span-2">
             <label htmlFor="displayName" className="text-sm font-medium">Name Shown on Your Vitae</label>
             <input
               id="displayName"
@@ -158,11 +158,11 @@ export function FacultyOnboardingForm({
           <p role="alert" className="mt-5 text-sm text-red-600 dark:text-red-300">{error}</p>
         )}
 
-        <div className="vitae-profile-actions mt-6 flex items-center justify-between gap-4">
-          <button type="button" className="text-button vitae-action" onClick={onBack} disabled={submitting}>
+        <div className="mt-6 flex items-center justify-between gap-4 [--vitae-pop-order:7]">
+          <button type="button" className="text-button vitae-action vitae-pop-in" onClick={onBack} disabled={submitting}>
             Back
           </button>
-          <button type="submit" disabled={submitting} className="primary-button vitae-action">
+          <button type="submit" disabled={submitting} className="primary-button vitae-action vitae-pop-in">
             {submitting ? 'Continuing…' : 'Continue'}
           </button>
         </div>
