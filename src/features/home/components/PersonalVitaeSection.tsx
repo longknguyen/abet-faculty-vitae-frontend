@@ -96,7 +96,7 @@ export function PersonalVitaeSection({
           )}
         </div>
       </div>
-      {importedVitae !== undefined ? (
+      {importedVitae !== undefined && (
         <div className="grid gap-6 border-y border-[#24103e20] py-6 md:grid-cols-2 dark:border-[#eee1ff27]">
           <div>
             <p className="eyebrow">Your Next Step</p>
@@ -119,20 +119,6 @@ export function PersonalVitaeSection({
             </div>
           </div>
         </div>
-      ) : (
-        <ol className="grid gap-6 border-t border-[#24103e20] py-8 sm:grid-cols-3 dark:border-[#eee1ff27]" aria-label="Creating Your Vitae">
-          {[
-            ['01', 'Add Your Information', 'Import a CV or enter your information manually.'],
-            ['02', 'Review Your Information', 'Check the details and choose what to include.'],
-            ['03', 'Generate Your Vitae', 'Create your ABET-formatted document.'],
-          ].map(([number, title, description]) => (
-            <li key={number}>
-              <span className="text-xs text-slate-400">{number}</span>
-              <h2 className="mt-2 font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">{description}</p>
-            </li>
-          ))}
-        </ol>
       )}
     </section>
   )
