@@ -9,6 +9,7 @@ interface CvUploadDialogProps {
   open: boolean
   state: CvUploadState
   onClose: () => void
+  onContinue?: () => void
   onUpload: (file: File) => Promise<void>
 }
 
@@ -25,11 +26,15 @@ export function CvUploadDialog({
   open,
   state,
   onClose,
+  onContinue,
   onUpload,
 }: CvUploadDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File>()
   const [validationError, setValidationError] = useState<string | null>(null)
   const busy = state.status === 'uploading' || state.status === 'processing'
+  const continueAction = state.status === 'processing' || state.status === 'complete'
+    ? onContinue
+    : undefined
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,7 +52,7 @@ export function CvUploadDialog({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Import CV">
+    <Modal open={open} onClose={onClose} title="Import CV" className="vitae-upload-dialog">
       <form className="grid gap-6" onSubmit={(event) => { void handleSubmit(event) }}>
         <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
           Choose the current CV you want to use. PDF or DOCX, up to 10 MB.
@@ -80,7 +85,7 @@ export function CvUploadDialog({
 
         {state.status === 'processing' && (
           <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100" role="status">
-            <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={18} />
             <span>{stageLabels[state.stage]}</span>
           </div>
         )}
@@ -102,9 +107,15 @@ export function CvUploadDialog({
               {state.status === 'uploading' ? 'Uploading…' : busy ? 'Processing…' : 'Import CV'}
             </button>
           )}
-          <button type="button" className="text-button" onClick={onClose}>
-            {state.status === 'complete' ? 'Continue' : 'Cancel'}
-          </button>
+          {continueAction === undefined ? (
+            <button type="button" className="text-button" onClick={onClose}>
+              {state.status === 'complete' || state.status === 'processing' ? 'Close' : 'Cancel'}
+            </button>
+          ) : (
+            <button type="button" className="text-button" onClick={continueAction}>
+              Continue to My Vitae
+            </button>
+          )}
         </div>
       </form>
     </Modal>

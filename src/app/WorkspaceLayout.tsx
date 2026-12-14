@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useMatch } from 'react-router-dom'
 
 import { startNetBadgeAuthentication } from '../features/auth/netBadgeAuthentication'
 import { HomeLoadingSkeleton } from '../features/home/components/HomeLoadingSkeleton'
@@ -9,6 +9,7 @@ import type { WorkspaceContext } from './workspaceContext'
 
 export function WorkspaceLayout() {
   const controller = useHomeController()
+  const isGettingStarted = useMatch('/get-started') !== null
 
   if (controller.loadState.status === 'opening') {
     return <VitaeOpeningState />
@@ -36,16 +37,27 @@ export function WorkspaceLayout() {
 
   const data = controller.loadState.data
 
+  if (data.onboardingNeeded && !isGettingStarted) {
+    return <Navigate to="/get-started" replace />
+  }
+
+  const workspace: WorkspaceContext = {
+    data,
+    onSaveFacultyName: controller.saveFacultyName,
+    onboardingSubmitting: controller.onboardingSubmitting,
+    onboardingError: controller.onboardingError,
+    onVitaeStarted: controller.markVitaeStarted,
+    cvUploadState: controller.cvUploadState,
+    onUploadCv: controller.uploadCv,
+  }
+
+  if (isGettingStarted) {
+    return <Outlet context={workspace} />
+  }
+
   return (
     <HomeShell displayName={data.currentUser.displayName} roles={data.currentUser.roles}>
-      <Outlet context={{
-        data,
-        onOnboardFaculty: controller.onboardFaculty,
-        onboardingSubmitting: controller.onboardingSubmitting,
-        onboardingError: controller.onboardingError,
-        cvUploadState: controller.cvUploadState,
-        onUploadCv: controller.uploadCv,
-      } satisfies WorkspaceContext} />
+      <Outlet context={workspace} />
     </HomeShell>
   )
 }

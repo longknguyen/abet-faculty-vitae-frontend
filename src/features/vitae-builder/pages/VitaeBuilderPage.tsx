@@ -1,7 +1,6 @@
 
 import {
     useEffect,
-    useRef,
     useState,
     type SyntheticEvent,
     type ReactNode,
@@ -23,10 +22,8 @@ import {
 
 import { useWorkspace } from '../../../app/workspaceContext'
 import { createInitialVitaeData } from '../model/initialVitaeData'
-import {
-    loadFacultyVitae,
-    saveFacultyVitae,
-} from '../api/FacultyVitaeApi'
+import { loadFacultyVitae } from '../api/FacultyVitaeApi'
+import { useVitaeAutosave } from '../hooks/useVitaeAutosave'
 
 import type {
     ContributionEntry,
@@ -687,6 +684,7 @@ export function VitaeBuilderPage() {
 }
 
 function VitaeBuilder() {
+    const { data, onVitaeStarted } = useWorkspace()
     const [vitae, setVitae] = useState<VitaeData>(() =>
         createInitialVitaeData(''),
     )
@@ -695,14 +693,8 @@ function VitaeBuilder() {
         'loading' | 'ready' | 'error'
     >('loading')
 
-    const [saveStatus, setSaveStatus] = useState<
-        'idle' | 'saving' | 'saved' | 'error'
-    >('idle')
-
     const [loadAttempt, setLoadAttempt] = useState(0)
-
-    const autosaveInitialized = useRef(false)
-    const saveQueue = useRef<Promise<void>>(Promise.resolve())
+    const { setLoadedDraft, saveStatus, retrySave } = useVitaeAutosave(vitae, onVitaeStarted)
 
     // Load the faculty member's saved Vitae from PostgreSQL.
     useEffect(() => {
@@ -718,7 +710,7 @@ function VitaeBuilder() {
 
                 setVitae(data)
                 setLoadStatus('ready')
-                setSaveStatus('idle')
+                setLoadedDraft(data)
             } catch (error) {
                 console.error('Failed to load faculty Vitae:', error)
 
@@ -733,45 +725,7 @@ function VitaeBuilder() {
         return () => {
             cancelled = true
         }
-    }, [loadAttempt])
-
-    // Automatically save changes after a short pause.
-    useEffect(() => {
-        if (loadStatus !== 'ready') return
-
-        // Do not save the initial data received from the backend.
-        if (!autosaveInitialized.current) {
-            autosaveInitialized.current = true
-            return
-        }
-
-        const snapshot = vitae
-
-        const timeout = window.setTimeout(() => {
-            const operation = saveQueue.current
-                .catch(() => undefined)
-                .then(async () => {
-                    setSaveStatus('saving')
-                    await saveFacultyVitae(snapshot)
-                })
-
-            saveQueue.current = operation
-
-            void operation.then(
-                () => {
-                    setSaveStatus('saved')
-                },
-                (error: unknown) => {
-                    console.error('Failed to save faculty Vitae:', error)
-                    setSaveStatus('error')
-                },
-            )
-        }, 800)
-
-        return () => {
-            window.clearTimeout(timeout)
-        }
-    }, [vitae, loadStatus])
+    }, [loadAttempt, setLoadedDraft])
 
     const updateName = (name: string) => {
         setVitae((current) => ({ ...current, name }))
@@ -854,7 +808,7 @@ function VitaeBuilder() {
     ].filter(Boolean).length
 
     return (
-        <main className="min-h-screen py-6">
+        <main className="vitae-step-enter min-h-screen py-6">
             <style>{`
                 @media print {
                     @page { size: letter; margin: 1in; }
@@ -931,9 +885,7 @@ function VitaeBuilder() {
                     {saveStatus === 'error' && (
                         <button
                             type="button"
-                            onClick={() => {
-                                setVitae((current) => ({ ...current }))
-                            }}
+                            onClick={retrySave}
                             className="text-xs font-semibold text-blue-600 hover:underline"
                         >
                             Retry
@@ -950,8 +902,8 @@ function VitaeBuilder() {
                         <FileText size={16} />
                         Download PDF
                     </button>
-                    <Link to="/my-vitae" className="text-button">
-                        Back to My Vitae
+                    <Link to={data.vitaeStarted === false ? '/get-started' : '/my-vitae'} className="text-button">
+                        {data.vitaeStarted === false ? 'Back to Start Options' : 'Back to My Vitae'}
                     </Link>
                 </div>
             </div>

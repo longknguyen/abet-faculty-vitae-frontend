@@ -49,6 +49,63 @@ input {
   outline-offset: 4px;
 }
 
+.onboarding-step-title:focus {
+  outline: none;
+}
+
+.vitae-cinematic-title {
+  font-size: clamp(2.75rem, 7vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+
+.vitae-option-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid light-dark(#cbd5e1, #ffffff26);
+  border-radius: 1rem;
+  background: light-dark(#ffffff, #1c1a22);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.vitae-option-card:not(:disabled):hover {
+  border-color: light-dark(#7da8df, #5e81b2);
+  background: light-dark(#f4f8ff, #252944);
+}
+
+.vitae-option-card:disabled {
+  background: light-dark(#f8fafc, #1b191f);
+  color: light-dark(#64748b, #a5a0af);
+  opacity: 1;
+}
+
+.vitae-option-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: light-dark(#006cdb, #9ac8ff);
+  stroke-width: 1.75;
+}
+
+.vitae-option-card:disabled .vitae-option-icon {
+  color: inherit;
+}
+
+.vitae-option-description {
+  color: light-dark(#475569, #cbd5e1);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.primary-button {
+  color: light-dark(#ffffff, #102e54);
+}
+
 @layer components {
   .primary-button {
     display: inline-flex;
@@ -60,7 +117,6 @@ input {
     border-radius: 9999px;
     background: light-dark(#006cdb, #9ac8ff);
     padding: 0.65rem 1.2rem;
-    color: light-dark(#ffffff, #102e54);
     font-size: 0.875rem;
     font-weight: 600;
   }
@@ -132,6 +188,116 @@ input {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .vitae-welcome-title {
+    animation-name: vitae-welcome-title;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: both;
+  }
+
+  .vitae-introduction > h1,
+  .vitae-introduction-copy > p,
+  .vitae-introduction-copy > button {
+    animation: vitae-step-enter 480ms ease-out both;
+  }
+
+  .vitae-introduction-copy > p:first-child {
+    animation-delay: 160ms;
+  }
+
+  .vitae-introduction-copy > p + p {
+    animation-delay: 310ms;
+  }
+
+  .vitae-introduction-copy > button {
+    animation-delay: 460ms;
+  }
+
+  .vitae-introduction-copy > button:focus-visible {
+    animation: none;
+  }
+
+  .vitae-step-enter {
+    animation: vitae-step-enter 220ms ease-out;
+  }
+
+  .vitae-pop-in {
+    animation: vitae-pop-in 320ms cubic-bezier(0.2, 1.3, 0.45, 1) backwards;
+    animation-delay: calc(var(--vitae-pop-order, 0) * 55ms);
+  }
+
+  .vitae-pop-in:is(button, a[href]):focus-visible,
+  .vitae-pop-in:has(:focus) {
+    /* Reveal focused controls without restarting their animation on blur. */
+    transform: none !important;
+  }
+
+  .vitae-action {
+    transition: scale 110ms ease-out;
+  }
+
+  .vitae-action:not(:disabled):active {
+    scale: 0.98;
+  }
+
+  .vitae-upload-dialog[open] {
+    animation: vitae-dialog-enter 180ms ease-out;
+  }
+}
+
+@media screen and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vitae-option-card {
+    transition: translate 160ms ease-out, scale 160ms ease-out;
+  }
+
+  li:hover > .vitae-option-card:not(:active) {
+    translate: 0 -0.25rem;
+    scale: 1.025;
+  }
+}
+
+@keyframes vitae-welcome-title {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  76% {
+    opacity: 1;
+  }
+}
+
+@keyframes vitae-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vitae-pop-in {
+  from {
+    transform: translateY(0.4rem) scale(0);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vitae-dialog-enter {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
   }
 }
 

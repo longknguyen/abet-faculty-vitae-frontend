@@ -3,65 +3,40 @@ import { Navigate } from 'react-router-dom'
 
 import { useWorkspace } from '../../../app/workspaceContext'
 import { CvUploadDialog } from '../components/CvUploadDialog'
-import { FacultyOnboardingForm } from '../components/FacultyOnboarding'
 import { PersonalVitaeSection } from '../components/PersonalVitaeSection'
+import { cvImportUnavailableReason } from '../model/cvImportAvailability'
 
 export function MyVitaePage() {
-  const {
-    data,
-    onOnboardFaculty,
-    onboardingSubmitting,
-    onboardingError,
-    cvUploadState,
-    onUploadCv,
-  } = useWorkspace()
-  const [profileSetupOpen, setProfileSetupOpen] = useState(false)
-  const [cvUploadOpen, setCvUploadOpen] = useState(false)
+  const { data, cvUploadState, onUploadCv } = useWorkspace()
+  const [retryImportOpen, setRetryImportOpen] = useState(false)
 
   if (!data.currentUser.roles.includes('FACULTY')) {
     return <Navigate to="/" replace />
   }
 
-  const showProfileSetup = data.onboardingNeeded && profileSetupOpen
+  if (data.vitaeStarted === false) {
+    return <Navigate to="/get-started" replace />
+  }
 
+  const canImport = cvImportUnavailableReason(data) === null
   return (
-    <>
-      <main>
-        {showProfileSetup ? (
-          <FacultyOnboardingForm
-            displayName={data.currentUser.displayName}
-            surname={data.currentUser.surname}
-            submitting={onboardingSubmitting}
-            error={onboardingError}
-            onCancel={() => { setProfileSetupOpen(false) }}
-            onSubmit={(request) => {
-              void onOnboardFaculty(request)
-            }}
-          />
-        ) : (
-          <PersonalVitaeSection
-            cycle={data.cycle}
-            displayName={data.currentUser.displayName}
-            onboardingNeeded={data.onboardingNeeded}
-            onStartImport={() => {
-              if (data.onboardingNeeded) {
-                setProfileSetupOpen(true)
-              } else {
-                setCvUploadOpen(true)
-              }
-            }}
-            personalVitae={data.personalVitae}
-            surname={data.currentUser.surname}
-            uploadState={cvUploadState}
-          />
-        )}
-      </main>
-      <CvUploadDialog
-        open={cvUploadOpen}
-        state={cvUploadState}
-        onClose={() => { setCvUploadOpen(false) }}
-        onUpload={onUploadCv}
+    <main>
+      <PersonalVitaeSection
+        cycle={data.cycle}
+        displayName={data.currentUser.displayName}
+        personalVitae={data.personalVitae}
+        surname={data.currentUser.surname}
+        uploadState={cvUploadState}
+        onRetryImport={canImport ? () => { setRetryImportOpen(true) } : undefined}
       />
-    </>
+      {retryImportOpen && canImport && (
+        <CvUploadDialog
+          open
+          state={cvUploadState}
+          onClose={() => { setRetryImportOpen(false) }}
+          onUpload={onUploadCv}
+        />
+      )}
+    </main>
   )
 }

@@ -5,7 +5,11 @@ export interface HomeApi {
   onboardFaculty(
       request: FacultyOnboardingRequest,
       signal?: AbortSignal,
-  ): Promise<FacultyOnboardingResponse>
+  ): Promise<void>
+  updateFacultyName(
+    request: FacultyOnboardingRequest,
+    signal?: AbortSignal,
+  ): Promise<void>
   uploadCv(file: File, signal?: AbortSignal): Promise<CvUploadReceipt>
   loadCvProcessingStatus(
     processingJobId: string,
@@ -48,10 +52,5 @@ export interface FacultyOnboardingRequest {
   familyName: string,
   suffix?: string,
   displayName?: string,
-}
-
-export interface FacultyOnboardingResponse {
-  professorId?: string,
-  displayName?: string,
-  email?: string,
+  applyNameChanges?: boolean,
 }

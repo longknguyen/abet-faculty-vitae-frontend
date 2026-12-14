@@ -27,9 +27,10 @@ const data: HomeData = {
 function workspace(homeData: HomeData): WorkspaceContext {
   return {
     data: homeData,
-    onOnboardFaculty: vi.fn(),
+    onSaveFacultyName: vi.fn(),
     onboardingSubmitting: false,
     onboardingError: null,
+    onVitaeStarted: vi.fn(),
     cvUploadState: { status: 'idle' },
     onUploadCv: async () => {},
   }

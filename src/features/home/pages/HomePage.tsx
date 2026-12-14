@@ -12,5 +12,9 @@ export function HomePage() {
     return <Navigate to="/faculty-reviews" replace />
   }
 
+  if (roles.includes('FACULTY') && data.vitaeStarted === false) {
+    return <Navigate to="/get-started" replace />
+  }
+
   return <Navigate to={roles.includes('FACULTY') ? '/my-vitae' : '/faculty-reviews'} replace />
 }

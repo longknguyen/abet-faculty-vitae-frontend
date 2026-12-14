@@ -6,9 +6,10 @@ import type { CvUploadState } from '../features/home/hooks/useHomeController'
 
 export interface WorkspaceContext {
   data: HomeData
-  onOnboardFaculty: (request: FacultyOnboardingRequest) => Promise<void>
+  onSaveFacultyName: (request: FacultyOnboardingRequest) => Promise<boolean>
   onboardingSubmitting: boolean
   onboardingError: string | null
+  onVitaeStarted: () => void
   cvUploadState: CvUploadState
   onUploadCv: (file: File) => Promise<void>
 }

@@ -7,8 +7,7 @@ import {
 } from '../../auth/netBadgeAuthentication'
 import { ApiError } from '../../../shared/http/ApiError'
 import { createHomeApi } from '../api/createHomeApi'
-import type { FacultyOnboardingRequest } from '../api/HomeApi'
-import type { ProcessingStage } from '../api/HomeApi'
+import type { FacultyOnboardingRequest, ProcessingStage } from '../api/HomeApi'
 import type { HomeData } from '../model/homeSchemas'
 
 type LoadState =
@@ -20,9 +19,10 @@ type LoadState =
 export interface HomeController {
   loadState: LoadState
   retry: () => void
-  onboardFaculty: (request: FacultyOnboardingRequest) => Promise<void>
+  saveFacultyName: (request: FacultyOnboardingRequest) => Promise<boolean>
   onboardingSubmitting: boolean
   onboardingError: string | null
+  markVitaeStarted: () => void
   cvUploadState: CvUploadState
   uploadCv: (file: File) => Promise<void>
 }
@@ -33,6 +33,22 @@ export type CvUploadState =
   | { status: 'processing'; filename: string; stage: ProcessingStage }
   | { status: 'complete'; filename: string }
   | { status: 'failed'; filename: string; message: string }
+
+type SourceCv = NonNullable<NonNullable<HomeData['personalVitae']>['sourceCv']>
+
+function sourceCvState(source: SourceCv | null | undefined): CvUploadState {
+  if (source == null) return { status: 'idle' }
+
+  const filename = source.originalFilename
+  switch (source.jobStatus) {
+    case 'FAILED':
+      return { status: 'failed', filename, message: source.errorMessage ?? 'The CV could not be processed.' }
+    case 'SUCCEEDED':
+      return { status: 'complete', filename }
+    default:
+      return { status: 'processing', filename, stage: source.processingStage }
+  }
+}
 
 function waitForNextPoll(signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -63,11 +79,16 @@ export function useHomeController(): HomeController {
   const [loadState, setLoadState] = useState<LoadState>(initialLoadState)
   const [onboardingSubmitting, setOnboardingSubmitting] = useState(false)
   const [onboardingError, setOnboardingError] = useState<string | null>(null)
-  const [cvUploadState, setCvUploadState] = useState<CvUploadState>({ status: 'idle' })
-  const processingAbortController = useRef<AbortController | null>(null)
+  const [uploadAttempt, setUploadAttempt] = useState<CvUploadState>({ status: 'idle' })
+  const uploadAbortController = useRef<AbortController | null>(null)
+  const sourceCv = loadState.status === 'ready' ? loadState.data.personalVitae?.sourceCv : null
+  const pendingJobId = sourceCv?.jobStatus === 'QUEUED' || sourceCv?.jobStatus === 'RUNNING'
+    ? sourceCv.processingJobId
+    : null
+  const cvUploadState = uploadAttempt.status === 'idle' ? sourceCvState(sourceCv) : uploadAttempt
 
   useEffect(() => () => {
-    processingAbortController.current?.abort()
+    uploadAbortController.current?.abort()
   }, [])
 
   useEffect(() => {
@@ -109,74 +130,135 @@ export function useHomeController(): HomeController {
     setRequestNumber((value) => value + 1)
   }, [])
 
-  const onboardFaculty = useCallback(
+  const saveFacultyName = useCallback(
     async (request: FacultyOnboardingRequest) => {
+      if (loadState.status !== 'ready') return false
+
       setOnboardingSubmitting(true)
       setOnboardingError(null)
+      let saved = false
       try {
         const api = await createHomeApi()
 
-        await api.onboardFaculty(request)
+        if (loadState.data.onboardingNeeded) {
+          await api.onboardFaculty(request)
+        } else {
+          await api.updateFacultyName(request)
+        }
+        saved = true
 
         const data = await api.loadHome()
         setLoadState({ data, status: 'ready' })
-      } catch {
-        setOnboardingError('Could not finish loading your profile. Please try again later')
+        return true
+      } catch (error) {
+        if (saved) {
+          setOnboardingError('Your name was saved. Refresh the page to reload your workspace.')
+        } else if (error instanceof ApiError && error.status === 405) {
+          setOnboardingError('Name editing is unavailable on this server. Try again after the server is updated.')
+        } else {
+          setOnboardingError('Could not save your name. Please try again.')
+        }
+        return false
       } finally {
         setOnboardingSubmitting(false)
       }
     },
-    [],
+    [loadState],
   )
 
+  const markVitaeStarted = useCallback(() => {
+    setLoadState((current) => current.status === 'ready' && current.data.vitaeStarted !== true
+      ? { ...current, data: { ...current.data, vitaeStarted: true } }
+      : current)
+  }, [])
+
+  useEffect(() => {
+    if (pendingJobId == null) return
+
+    const controller = new AbortController()
+    const { signal } = controller
+    async function poll(jobId: string) {
+      const api = await createHomeApi()
+      for (;;) {
+        signal.throwIfAborted()
+        await waitForNextPoll(signal)
+        try {
+          const job = await api.loadCvProcessingStatus(jobId, signal)
+          const refreshedHome = job.status === 'SUCCEEDED'
+            ? await api.loadHome(signal).catch(() => null)
+            : null
+          if (signal.aborted) return
+
+          setLoadState((current) => {
+            if (current.status !== 'ready') return current
+            const personalVitae = current.data.personalVitae
+            const source = personalVitae?.sourceCv
+            if (personalVitae == null || source?.processingJobId !== jobId) return current
+            if (refreshedHome !== null) return { status: 'ready', data: refreshedHome }
+            return {
+              status: 'ready',
+              data: {
+                ...current.data,
+                personalVitae: {
+                  ...personalVitae,
+                  sourceCv: {
+                    ...source,
+                    jobStatus: job.status,
+                    processingStage: job.currentStage,
+                    errorMessage: job.errorMessage,
+                  },
+                },
+              },
+            }
+          })
+
+          if (job.status === 'SUCCEEDED' || job.status === 'FAILED') return
+        } catch (error) {
+          if (signal.aborted || (error instanceof ApiError && [401, 403, 404].includes(error.status))) return
+        }
+      }
+    }
+
+    void poll(pendingJobId).catch(() => undefined)
+    return () => { controller.abort() }
+  }, [pendingJobId])
+
   const uploadCv = useCallback(async (file: File) => {
-    processingAbortController.current?.abort()
+    uploadAbortController.current?.abort()
     const abortController = new AbortController()
-    processingAbortController.current = abortController
-    setCvUploadState({ status: 'uploading', filename: file.name })
+    uploadAbortController.current = abortController
+    const { signal } = abortController
+    setUploadAttempt({ status: 'uploading', filename: file.name })
 
     try {
       const api = await createHomeApi()
-      const receipt = await api.uploadCv(file, abortController.signal)
-      setCvUploadState({
-        status: 'processing',
-        filename: receipt.originalFilename,
-        stage: 'QUEUED',
-      })
+      const receipt = await api.uploadCv(file, signal)
+      if (signal.aborted) return
 
-      while (!abortController.signal.aborted) {
-        await waitForNextPoll(abortController.signal)
-        const status = await api.loadCvProcessingStatus(
-          receipt.processingJobId,
-          abortController.signal,
-        )
-        if (status.status === 'FAILED') {
-          setCvUploadState({
-            status: 'failed',
-            filename: receipt.originalFilename,
-            message: status.errorMessage ?? 'The CV could not be processed.',
-          })
-          return
+      setLoadState((current) => {
+        if (current.status !== 'ready' || current.data.personalVitae === null) return current
+        return {
+          status: 'ready',
+          data: {
+            ...current.data,
+            vitaeStarted: true,
+            personalVitae: {
+              ...current.data.personalVitae,
+              sourceCv: {
+                uploadId: receipt.id,
+                originalFilename: receipt.originalFilename,
+                processingJobId: receipt.processingJobId,
+                jobStatus: receipt.processingStatus,
+                processingStage: 'QUEUED',
+              },
+            },
+          },
         }
-        if (status.status === 'SUCCEEDED' || status.currentStage === 'COMPLETE') {
-          setCvUploadState({ status: 'complete', filename: receipt.originalFilename })
-          try {
-            const data = await api.loadHome(abortController.signal)
-            setLoadState({ data, status: 'ready' })
-          } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') return
-          }
-          return
-        }
-        setCvUploadState({
-          status: 'processing',
-          filename: receipt.originalFilename,
-          stage: status.currentStage,
-        })
-      }
+      })
+      setUploadAttempt({ status: 'idle' })
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      setCvUploadState({
+      if (signal.aborted || (error instanceof Error && error.name === 'AbortError')) return
+      setUploadAttempt({
         status: 'failed',
         filename: file.name,
         message: 'The CV could not be uploaded. Review the file and try again.',
@@ -187,9 +269,10 @@ export function useHomeController(): HomeController {
   return {
     loadState,
     retry,
-    onboardFaculty,
+    saveFacultyName,
     onboardingSubmitting,
     onboardingError,
+    markVitaeStarted,
     cvUploadState,
     uploadCv,
   }
