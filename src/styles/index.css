@@ -49,6 +49,10 @@ input {
   outline-offset: 4px;
 }
 
+.onboarding-step-title:focus {
+  outline: none;
+}
+
 @layer components {
   .primary-button {
     display: inline-flex;
@@ -132,6 +136,23 @@ input {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vitae-welcome {
+    animation: vitae-welcome-enter 260ms ease-out;
+  }
+}
+
+@keyframes vitae-welcome-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

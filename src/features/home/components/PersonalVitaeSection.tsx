@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom'
 interface PersonalVitaeSectionProps {
   cycle: HomeData['cycle']
   displayName: string
-  onboardingNeeded: boolean
+  importUnavailable: string | null
   onStartImport: () => void
   personalVitae: HomeData['personalVitae']
   surname: string | null
@@ -18,7 +18,7 @@ interface PersonalVitaeSectionProps {
 export function PersonalVitaeSection({
   cycle,
   displayName,
-  onboardingNeeded,
+  importUnavailable,
   onStartImport,
   personalVitae,
   surname,
@@ -34,7 +34,7 @@ export function PersonalVitaeSection({
   const cycleSummary = cycle === null
     ? cycleLabel
     : `${cycle.label} · ${cycle.departmentName}`
-  const importAvailable = onboardingNeeded || cycle !== null
+  const importAvailable = importUnavailable === null
 
   return (
     <section id="my-vitae" aria-labelledby="personal-vitae-title">
@@ -54,35 +54,32 @@ export function PersonalVitaeSection({
             </div>
           ) : (
             <>
-              <p className="mt-7 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {onboardingNeeded
-                  ? 'Import your current CV to begin creating your ABET faculty vitae.'
-                  : cycle === null
-                    ? 'CV importing will be available when a review cycle is current.'
-                    : 'Import your current CV to begin creating your ABET faculty vitae.'}
+              <p id="vitae-import-description" className="mt-7 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
+                {importUnavailable ?? 'Import your current CV to begin creating your ABET faculty vitae.'}
               </p>
               <button
                 type="button"
                 className="primary-button mt-5"
                 disabled={!importAvailable}
-                onClick={importAvailable ? onStartImport : undefined}
+                aria-describedby="vitae-import-description"
+                onClick={onStartImport}
               >
                 Import CV
               </button>
               <Link to="/build-vitae" className="text-button mt-4">
                 Build Manually <ArrowRight aria-hidden="true" size={17} />
               </Link>
-              {cycle !== null && !onboardingNeeded && uploadState.status === 'processing' && (
+              {importAvailable && uploadState.status === 'processing' && (
                 <p className="mt-3 text-xs text-slate-500 dark:text-slate-400" role="status">
                   {uploadState.filename} · Processing
                 </p>
               )}
-              {cycle !== null && !onboardingNeeded && uploadState.status === 'failed' && (
+              {importAvailable && uploadState.status === 'failed' && (
                 <p className="mt-3 text-xs text-red-600 dark:text-red-300" role="alert">
                   {uploadState.message}
                 </p>
               )}
-              {cycle !== null && !onboardingNeeded && uploadState.status === 'idle' && (
+              {importAvailable && uploadState.status === 'idle' && (
                 <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">PDF or DOCX</p>
               )}
             </>
@@ -125,7 +122,7 @@ export function PersonalVitaeSection({
       ) : (
         <ol className="grid gap-6 border-t border-[#24103e20] py-8 sm:grid-cols-3 dark:border-[#eee1ff27]" aria-label="Creating Your Vitae">
           {[
-            ['01', 'Import Your CV', 'Add your existing document.'],
+            ['01', 'Add Your Information', 'Import a CV or enter your information manually.'],
             ['02', 'Review Your Information', 'Check the details and choose what to include.'],
             ['03', 'Generate Your Vitae', 'Create your ABET-formatted document.'],
           ].map(([number, title, description]) => (

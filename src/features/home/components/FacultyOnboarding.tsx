@@ -1,18 +1,14 @@
-import { useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+
+import type { FacultyOnboardingRequest } from '../api/HomeApi'
 
 interface FacultyOnboardingProps {
   displayName: string
   surname: string | null
   submitting: boolean
   error: string | null
-  onCancel: () => void
-  onSubmit: (name: {
-    givenName: string
-    middleName?: string
-    familyName: string
-    suffix?: string
-    displayName?: string
-  }) => void
+  onBack: () => void
+  onSubmit: (name: FacultyOnboardingRequest) => void
 }
 
 function inferredGivenName(displayName: string, surname: string | null): string {
@@ -40,7 +36,7 @@ export function FacultyOnboardingForm({
   displayName: identityDisplayName,
   surname,
   submitting,
-  onCancel,
+  onBack,
   onSubmit,
   error,
 }: FacultyOnboardingProps) {
@@ -49,9 +45,16 @@ export function FacultyOnboardingForm({
   const [suffix, setSuffix] = useState('')
   const [middleName, setMiddleName] = useState('')
   const [displayName, setDisplayName] = useState(identityDisplayName)
+  const [submitted, setSubmitted] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    heading.current?.focus()
+  }, [])
 
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
+    setSubmitted(true)
 
     onSubmit({
       givenName: givenName.trim(),
@@ -68,35 +71,25 @@ export function FacultyOnboardingForm({
     <section
       id="faculty-onboarding"
       aria-labelledby="onboarding-title"
-      className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[0.9fr_1.1fr]"
+      className="mx-auto max-w-2xl py-10 sm:py-14"
     >
-      <div>
-        <button type="button" className="text-button" onClick={onCancel}>
-          Back to My Vitae
-        </button>
-        <h1
-          id="onboarding-title"
-          aria-label="Your faculty profile."
-          className="mt-6 text-5xl font-semibold leading-[0.98] tracking-[-0.065em] sm:text-6xl"
-        >
-          Your faculty
-          <br />
-          profile.
-        </h1>
-        <p className="mt-5 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-300">
-          Review your name as it should appear on your faculty vitae.
-        </p>
-      </div>
+      <button type="button" className="text-button" onClick={onBack} disabled={submitting}>
+        Back to Welcome
+      </button>
+      <h1
+        id="onboarding-title"
+        ref={heading}
+        tabIndex={-1}
+        className="onboarding-step-title mt-4 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl"
+      >
+        Information on File
+      </h1>
+      <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+        Review these details and make any changes needed for your faculty vitae.
+      </p>
 
-      <div className="self-start border-y border-[#24103e20] py-7 dark:border-[#eee1ff27]">
-        <div className="rounded-xl bg-blue-50 px-4 py-3 text-blue-950 dark:bg-blue-950 dark:text-blue-100">
-          <p className="text-sm font-semibold">Information on File</p>
-          <p className="mt-1 text-xs leading-5 opacity-80">Review these details and make any changes needed for your faculty vitae.</p>
-        </div>
-        <p className="eyebrow mt-6">Profile Details</p>
-        <h2 className="mt-2 text-xl font-semibold">Confirm Your Name</h2>
-
-        <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
+      <form className="mt-7 border-t border-[#24103e20] pt-7 dark:border-[#eee1ff27]" onSubmit={handleSubmit}>
+        <fieldset className="grid gap-5 sm:grid-cols-2" disabled={submitting}>
           <div>
             <label htmlFor="givenName" className="text-sm font-medium">Given Name *</label>
             <input
@@ -139,6 +132,18 @@ export function FacultyOnboardingForm({
           </div>
 
           <div>
+            <label htmlFor="suffix" className="text-sm font-medium">Suffix</label>
+            <input
+              id="suffix"
+              name="suffix"
+              maxLength={50}
+              placeholder="e.g. Jr."
+              value={suffix}
+              onChange={(event) => { setSuffix(event.target.value) }}
+              className={inputClass}
+            />
+          </div>
+          <div className="sm:col-span-2">
             <label htmlFor="displayName" className="text-sm font-medium">Name Shown on Your Vitae</label>
             <input
               id="displayName"
@@ -149,36 +154,17 @@ export function FacultyOnboardingForm({
               onChange={(event) => { setDisplayName(event.target.value) }}
               className={inputClass}
             />
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
-              This is how your name will appear on your vitae.
-            </p>
           </div>
+        </fieldset>
 
-          <div>
-            <label htmlFor="suffix" className="text-sm font-medium">Suffix</label>
-            <input
-              id="suffix"
-              name="suffix"
-              maxLength={100}
-              placeholder="e.g. Jr."
-              value={suffix}
-              onChange={(event) => { setSuffix(event.target.value) }}
-              className={inputClass}
-            />
-          </div>
+        {submitted && error !== null && (
+          <p role="alert" className="mt-5 text-sm text-red-600 dark:text-red-300">{error}</p>
+        )}
 
-          {error !== null && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" disabled={submitting} className="primary-button">
-              {submitting ? 'Continuing…' : 'Continue'}
-            </button>
-            <button type="button" className="text-button" onClick={onCancel}>Cancel</button>
-          </div>
-        </form>
-      </div>
+        <button type="submit" disabled={submitting} className="primary-button mt-6">
+          {submitting ? 'Continuing…' : 'Continue'}
+        </button>
+      </form>
     </section>
   )
 }
