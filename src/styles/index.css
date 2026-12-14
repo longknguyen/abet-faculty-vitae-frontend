@@ -53,6 +53,14 @@ input {
   outline: none;
 }
 
+.vitae-cinematic-title {
+  font-size: clamp(2.75rem, 7vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+
 .vitae-option-card {
   display: flex;
   width: 100%;
@@ -190,6 +198,10 @@ input {
     animation-fill-mode: both;
   }
 
+  .vitae-introduction {
+    animation: vitae-introduction-enter 640ms ease-out;
+  }
+
   .vitae-step-enter {
     animation: vitae-step-enter 220ms ease-out;
   }
@@ -216,6 +228,11 @@ input {
   76% {
     opacity: 1;
   }
+}
+
+@keyframes vitae-introduction-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes vitae-step-enter {

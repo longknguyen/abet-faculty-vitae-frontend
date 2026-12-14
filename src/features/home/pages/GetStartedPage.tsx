@@ -47,7 +47,7 @@ export function GetStartedPage() {
     <main className="grid min-h-dvh place-items-center bg-white px-5 py-8 text-[#1c1730] sm:px-8 dark:bg-[#16151b] dark:text-[#f9f5ff]">
       {data.onboardingNeeded && profileStep === 'welcome' && (
         <h1
-          className="vitae-welcome-title text-center text-5xl font-semibold tracking-[-0.06em] sm:text-7xl"
+          className="vitae-cinematic-title vitae-welcome-title text-center"
           style={{ animationDuration: `${String(WELCOME_DURATION_MS)}ms` }}
         >
           Welcome to Vitae.
