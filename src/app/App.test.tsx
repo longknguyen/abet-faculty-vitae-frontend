@@ -7,6 +7,7 @@ import { createHomeApi } from '../features/home/api/createHomeApi'
 import type { HomeData, RoleName } from '../features/home/model/homeSchemas'
 import { loadFacultyVitae } from '../features/vitae-builder/api/FacultyVitaeApi'
 import { createInitialVitaeData } from '../features/vitae-builder/model/initialVitaeData'
+import { ApiError } from '../shared/http/ApiError'
 import { workspaceRoutes } from './workspaceRoutes'
 
 vi.mock('../features/home/api/createHomeApi')
@@ -218,7 +219,7 @@ describe('workspace routes', () => {
   })
 
   it('returns from the start options to the saved name and updates it without creating a second profile', async () => {
-    const { onboardFaculty, updateFacultyName } = mockWorkspace(['FACULTY'], {
+    const { loadHome, onboardFaculty, updateFacultyName } = mockWorkspace(['FACULTY'], {
       currentUser: {
         ...homeData.currentUser,
         facultyName: {
@@ -241,11 +242,23 @@ describe('workspace routes', () => {
     expect(screen.getByLabelText('Suffix')).toHaveValue('Jr.')
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'About Vitae...' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.change(screen.getByLabelText('Name Shown on Your Vitae'), { target: { value: ' Test User ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
     expect(updateFacultyName).not.toHaveBeenCalled()
+    expect(loadHome).toHaveBeenCalledOnce()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.change(screen.getByLabelText('Name Shown on Your Vitae'), { target: { value: 'Taylor User' } })
+    updateFacultyName.mockRejectedValueOnce(new ApiError('Method not allowed', 405))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Name editing is unavailable on this server')
+    expect(screen.getByLabelText('Name Shown on Your Vitae')).toHaveValue('Taylor User')
+    expect(router.state.location.search).toBe('?step=profile')
+    updateFacultyName.mockClear()
+
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
     expect(router.state.location.search).toBe('')
@@ -323,7 +336,7 @@ describe('workspace routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not finish loading your profile/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save your name')
     expect(screen.getByRole('heading', { name: 'Information on File' })).toBeInTheDocument()
     expect(loadFacultyVitae).not.toHaveBeenCalled()
 

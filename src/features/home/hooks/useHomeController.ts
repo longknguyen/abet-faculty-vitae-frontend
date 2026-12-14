@@ -115,6 +115,7 @@ export function useHomeController(): HomeController {
 
       setOnboardingSubmitting(true)
       setOnboardingError(null)
+      let saved = false
       try {
         const api = await createHomeApi()
 
@@ -123,12 +124,19 @@ export function useHomeController(): HomeController {
         } else {
           await api.updateFacultyName(request)
         }
+        saved = true
 
         const data = await api.loadHome()
         setLoadState({ data, status: 'ready' })
         return true
-      } catch {
-        setOnboardingError('Could not finish loading your profile. Please try again later')
+      } catch (error) {
+        if (saved) {
+          setOnboardingError('Your name was saved. Refresh the page to reload your workspace.')
+        } else if (error instanceof ApiError && error.status === 405) {
+          setOnboardingError('Name editing is unavailable on this server. Try again after the server is updated.')
+        } else {
+          setOnboardingError('Could not save your name. Please try again.')
+        }
         return false
       } finally {
         setOnboardingSubmitting(false)

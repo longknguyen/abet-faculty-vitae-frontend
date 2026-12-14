@@ -31,16 +31,17 @@ export function GetStartedPage() {
   const [cvUploadOpen, setCvUploadOpen] = useState(false)
 
   const stepParam = searchParams.get('step')
-  const profileStep = stepParam === 'profile' || stepParam === 'introduction' ? stepParam : initialStep
+  const defaultStep = data.onboardingNeeded ? initialStep : 'start'
+  const profileStep = stepParam === 'profile' || stepParam === 'introduction' ? stepParam : defaultStep
 
   useEffect(() => {
-    if (!data.onboardingNeeded || profileStep !== 'welcome') return
+    if (profileStep !== 'welcome') return
 
     const timeout = globalThis.setTimeout(() => {
       setSearchParams({ step: 'introduction' }, { replace: true })
     }, WELCOME_DURATION_MS)
     return () => { globalThis.clearTimeout(timeout) }
-  }, [data.onboardingNeeded, profileStep, setSearchParams])
+  }, [profileStep, setSearchParams])
 
   if (!data.currentUser.roles.includes('FACULTY')) {
     return <Navigate to="/" replace />
@@ -52,19 +53,20 @@ export function GetStartedPage() {
     setSearchParams({ step: 'profile' }, { replace: true })
   }
 
-  function goBackFromProfile() {
-    setSearchParams(data.onboardingNeeded ? { step: 'introduction' } : {}, { replace: true })
+  function openIntroduction() {
+    setSearchParams({ step: 'introduction' }, { replace: true })
   }
 
-  async function saveProfile(request: FacultyOnboardingRequest) {
-    if (await onSaveFacultyName(request)) {
-      setSearchParams({}, { replace: true })
-    }
+  async function saveProfile(request: FacultyOnboardingRequest, hasChanges: boolean) {
+    const needsSave = data.onboardingNeeded || hasChanges
+    if (needsSave && !(await onSaveFacultyName(request))) return
+
+    setSearchParams({}, { replace: true })
   }
 
   return (
     <main className="grid min-h-dvh place-items-center bg-white px-5 py-8 text-[#1c1730] sm:px-8 dark:bg-[#16151b] dark:text-[#f9f5ff]">
-      {data.onboardingNeeded && profileStep === 'welcome' && (
+      {profileStep === 'welcome' && (
         <h1
           className="vitae-cinematic-title vitae-welcome-title text-center"
           style={{ animationDuration: `${String(WELCOME_DURATION_MS)}ms` }}
@@ -72,7 +74,7 @@ export function GetStartedPage() {
           Welcome to Vitae.
         </h1>
       )}
-      {data.onboardingNeeded && profileStep === 'introduction' && (
+      {profileStep === 'introduction' && (
         <VitaeIntroduction onContinue={openProfile} />
       )}
       {profileStep === 'profile' && (
@@ -82,11 +84,11 @@ export function GetStartedPage() {
           facultyName={data.currentUser.facultyName}
           submitting={onboardingSubmitting}
           error={onboardingError}
-          onBack={goBackFromProfile}
-          onSubmit={(request) => { void saveProfile(request) }}
+          onBack={openIntroduction}
+          onSubmit={(request, hasChanges) => { void saveProfile(request, hasChanges) }}
         />
       )}
-      {!data.onboardingNeeded && profileStep !== 'profile' && (
+      {profileStep === 'start' && (
         <>
           <VitaeStartOptions
             importUnavailable={importUnavailable}

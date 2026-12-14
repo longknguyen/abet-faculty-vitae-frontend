@@ -10,8 +10,10 @@ interface FacultyOnboardingProps {
   submitting: boolean
   error: string | null
   onBack: () => void
-  onSubmit: (name: FacultyOnboardingRequest) => void
+  onSubmit: (name: FacultyOnboardingRequest, hasChanges: boolean) => void
 }
+
+const nameFields = ['givenName', 'middleName', 'familyName', 'suffix', 'displayName'] as const
 
 function inferredGivenName(displayName: string, surname: string | null): string {
   const normalisedDisplayName = displayName.trim()
@@ -43,11 +45,13 @@ export function FacultyOnboardingForm({
   onSubmit,
   error,
 }: FacultyOnboardingProps) {
-  const [givenName, setGivenName] = useState(() => facultyName?.givenName ?? inferredGivenName(identityDisplayName, surname))
-  const [familyName, setFamilyName] = useState(facultyName?.familyName ?? surname ?? '')
-  const [suffix, setSuffix] = useState(facultyName?.suffix ?? '')
-  const [middleName, setMiddleName] = useState(facultyName?.middleName ?? '')
-  const [displayName, setDisplayName] = useState(facultyName ? facultyName.displayNameOverride ?? '' : identityDisplayName)
+  const [initialName] = useState(() => ({
+    givenName: facultyName?.givenName ?? inferredGivenName(identityDisplayName, surname),
+    middleName: facultyName?.middleName ?? '',
+    familyName: facultyName?.familyName ?? surname ?? '',
+    suffix: facultyName?.suffix ?? '',
+    displayName: facultyName ? facultyName.displayNameOverride ?? '' : identityDisplayName,
+  }))
   const [submitted, setSubmitted] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -59,13 +63,20 @@ export function FacultyOnboardingForm({
     event.preventDefault()
     setSubmitted(true)
 
-    onSubmit({
-      givenName: givenName.trim(),
-      middleName: middleName.trim() || undefined,
-      familyName: familyName.trim(),
-      suffix: suffix.trim() || undefined,
-      displayName: displayName.trim() || undefined,
-    })
+    const data = new FormData(event.currentTarget)
+    const readName = (field: typeof nameFields[number]) => {
+      const value = data.get(field)
+      return typeof value === 'string' ? value.trim() : ''
+    }
+    const request = {
+      givenName: readName('givenName'),
+      middleName: readName('middleName') || undefined,
+      familyName: readName('familyName'),
+      suffix: readName('suffix'),
+      displayName: readName('displayName'),
+    }
+    const hasChanges = nameFields.some((field) => (request[field] ?? '') !== initialName[field].trim())
+    onSubmit(request, hasChanges)
   }
 
   const inputClass = 'mt-2 w-full rounded-lg border border-[#24103e30] bg-white px-4 py-3 text-sm text-[#1c1730] outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:border-[#eee1ff27] dark:bg-[#1c1a22] dark:text-[#f9f5ff] dark:focus:ring-blue-950'
@@ -98,8 +109,7 @@ export function FacultyOnboardingForm({
               autoComplete="given-name"
               required
               maxLength={100}
-              value={givenName}
-              onChange={(event) => { setGivenName(event.target.value) }}
+              defaultValue={initialName.givenName}
               className={inputClass}
             />
           </div>
@@ -111,8 +121,7 @@ export function FacultyOnboardingForm({
               name="middleName"
               autoComplete="additional-name"
               maxLength={100}
-              value={middleName}
-              onChange={(event) => { setMiddleName(event.target.value) }}
+              defaultValue={initialName.middleName}
               className={inputClass}
             />
           </div>
@@ -125,8 +134,7 @@ export function FacultyOnboardingForm({
               autoComplete="family-name"
               required
               maxLength={100}
-              value={familyName}
-              onChange={(event) => { setFamilyName(event.target.value) }}
+              defaultValue={initialName.familyName}
               className={inputClass}
             />
           </div>
@@ -138,8 +146,7 @@ export function FacultyOnboardingForm({
               name="suffix"
               maxLength={50}
               placeholder="e.g. Jr."
-              value={suffix}
-              onChange={(event) => { setSuffix(event.target.value) }}
+              defaultValue={initialName.suffix}
               className={inputClass}
             />
           </div>
@@ -150,8 +157,7 @@ export function FacultyOnboardingForm({
               name="displayName"
               autoComplete="name"
               maxLength={255}
-              value={displayName}
-              onChange={(event) => { setDisplayName(event.target.value) }}
+              defaultValue={initialName.displayName}
               className={inputClass}
             />
           </div>
