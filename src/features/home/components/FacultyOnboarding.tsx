@@ -168,7 +168,12 @@ export function FacultyOnboardingForm({
         )}
 
         <div className="mt-6 flex items-center justify-between gap-4 [--vitae-pop-order:7]">
-          <button type="button" className="text-button vitae-action vitae-pop-in" onClick={onBack} disabled={submitting}>
+          <button
+            type="button"
+            className="text-button vitae-action vitae-pop-in underline-offset-4 enabled:hover:underline"
+            onClick={onBack}
+            disabled={submitting}
+          >
             Back
           </button>
           <button type="submit" disabled={submitting} className="primary-button vitae-action vitae-pop-in">

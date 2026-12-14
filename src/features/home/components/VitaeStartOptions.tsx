@@ -73,7 +73,11 @@ export function VitaeStartOptions({ importUnavailable, onImport, onBack }: Vitae
         </li>
       </ul>
       <div className="mt-6 text-left">
-        <button type="button" className="text-button vitae-action vitae-pop-in [--vitae-pop-order:4]" onClick={onBack}>
+        <button
+          type="button"
+          className="text-button vitae-action vitae-pop-in underline-offset-4 enabled:hover:underline [--vitae-pop-order:4]"
+          onClick={onBack}
+        >
           Back
         </button>
       </div>
