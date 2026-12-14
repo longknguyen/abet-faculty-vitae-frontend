@@ -52,4 +52,5 @@ export interface FacultyOnboardingRequest {
   familyName: string,
   suffix?: string,
   displayName?: string,
+  applyNameChanges?: boolean,
 }

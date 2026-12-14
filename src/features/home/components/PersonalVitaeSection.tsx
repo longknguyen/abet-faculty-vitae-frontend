@@ -11,6 +11,7 @@ interface PersonalVitaeSectionProps {
   personalVitae: HomeData['personalVitae']
   surname: string | null
   uploadState: CvUploadState
+  onRetryImport?: () => void
 }
 
 export function PersonalVitaeSection({
@@ -19,8 +20,9 @@ export function PersonalVitaeSection({
   personalVitae,
   surname,
   uploadState,
+  onRetryImport,
 }: PersonalVitaeSectionProps) {
-  const importedVitae = personalVitae !== null && personalVitae.sourceCv !== null
+  const importedVitae = personalVitae?.sourceCv?.jobStatus === 'SUCCEEDED'
     ? { ...personalVitae, sourceCv: personalVitae.sourceCv }
     : undefined
   const hasImportedCv = importedVitae !== undefined
@@ -47,13 +49,20 @@ export function PersonalVitaeSection({
           </Link>
           {uploadState.status === 'processing' && (
             <p className="mt-3 text-xs text-slate-500 dark:text-slate-400" role="status">
-              {uploadState.filename} · Processing
+              {uploadState.filename} · {uploadState.stage === 'QUEUED' ? 'Queued' : 'Processing'}
             </p>
           )}
           {uploadState.status === 'failed' && (
-            <p className="mt-3 text-xs text-red-600 dark:text-red-300" role="alert">
-              {uploadState.message}
-            </p>
+            <div className="mt-3">
+              <p className="text-xs text-red-600 dark:text-red-300" role="alert">
+                {uploadState.filename} · {uploadState.message}
+              </p>
+              {onRetryImport !== undefined && (
+                <button type="button" className="text-button underline-offset-4 hover:underline" onClick={onRetryImport}>
+                  Retry CV Import
+                </button>
+              )}
+            </div>
           )}
         </div>
         <div className="relative grid min-h-96 place-items-center px-4 py-6">

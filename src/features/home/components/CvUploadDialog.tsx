@@ -109,7 +109,7 @@ export function CvUploadDialog({
           )}
           {continueAction === undefined ? (
             <button type="button" className="text-button" onClick={onClose}>
-              {state.status === 'complete' ? 'Continue' : 'Cancel'}
+              {state.status === 'complete' || state.status === 'processing' ? 'Close' : 'Cancel'}
             </button>
           ) : (
             <button type="button" className="text-button" onClick={continueAction}>

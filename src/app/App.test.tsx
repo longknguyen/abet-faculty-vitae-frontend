@@ -4,6 +4,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 
 import { rememberWorkspaceLoading } from '../features/auth/netBadgeAuthentication'
 import { createHomeApi } from '../features/home/api/createHomeApi'
+import type { HomeApi } from '../features/home/api/HomeApi'
 import type { HomeData, RoleName } from '../features/home/model/homeSchemas'
 import { loadFacultyVitae, saveFacultyVitae } from '../features/vitae-builder/api/FacultyVitaeApi'
 import { createInitialVitaeData } from '../features/vitae-builder/model/initialVitaeData'
@@ -59,14 +60,15 @@ function mockWorkspace(roles: RoleName[], data: Partial<HomeData> = {}) {
   const onboardFaculty = vi.fn().mockResolvedValue({})
   const updateFacultyName = vi.fn().mockResolvedValue({})
   const uploadCv = vi.fn()
+  const loadCvProcessingStatus = vi.fn<HomeApi['loadCvProcessingStatus']>(() => new Promise(() => undefined))
   vi.mocked(createHomeApi).mockResolvedValue({
     loadHome,
     onboardFaculty,
     updateFacultyName,
     uploadCv,
-    loadCvProcessingStatus: vi.fn(() => new Promise<never>(() => undefined)),
+    loadCvProcessingStatus,
   })
-  return { loadHome, onboardFaculty, updateFacultyName, uploadCv, initial }
+  return { loadHome, onboardFaculty, updateFacultyName, uploadCv, loadCvProcessingStatus, initial }
 }
 
 function renderWorkspace(path = '/') {
@@ -230,19 +232,53 @@ describe('workspace routes', () => {
   })
 
   it('reopens My Vitae after a saved upload even while processing is queued', async () => {
-    mockWorkspace(['FACULTY'], { vitaeStarted: true, personalVitae: {
+    const { loadCvProcessingStatus } = mockWorkspace(['FACULTY'], { vitaeStarted: true, personalVitae: {
       ...draftVitae,
       sourceCv: {
         uploadId: '0199f80f-3bf3-7ed1-b5f8-060591413967',
         originalFilename: 'vitae.pdf',
         jobStatus: 'QUEUED',
         processingStage: 'QUEUED',
+        processingJobId: '0199f80f-3bf3-7ed1-b5f8-060591413968',
       },
     } })
+    loadCvProcessingStatus.mockResolvedValue({
+      status: 'FAILED',
+      currentStage: 'VALIDATING',
+      errorMessage: 'The CV could not be processed.',
+      processingJobId: '0199f80f-3bf3-7ed1-b5f8-060591413968',
+      queuedAt: '2026-12-14T07:00:00Z',
+      startedAt: null,
+      completedAt: '2026-12-14T07:00:01Z',
+    })
     const router = renderWorkspace()
 
     expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/my-vitae')
+    expect(screen.getByText('vitae.pdf · Queued')).toBeInTheDocument()
+    expect(screen.queryByText('Source CV · Imported')).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert', undefined, { timeout: 3000 })).toHaveTextContent('The CV could not be processed.')
+    expect(loadCvProcessingStatus).toHaveBeenCalledWith('0199f80f-3bf3-7ed1-b5f8-060591413968', expect.any(AbortSignal))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry CV Import' }))
+    expect(await screen.findByRole('dialog', { name: 'Import CV' })).toBeInTheDocument()
+  })
+
+  it('offers a retry immediately when a failed import is saved', async () => {
+    mockWorkspace(['FACULTY'], { personalVitae: {
+      ...draftVitae,
+      sourceCv: {
+        uploadId: '0199f80f-3bf3-7ed1-b5f8-060591413967',
+        originalFilename: 'failed.pdf',
+        jobStatus: 'FAILED',
+        processingStage: 'VALIDATING',
+        errorMessage: 'Choose a different file.',
+      },
+    } })
+    renderWorkspace('/my-vitae')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('failed.pdf · Choose a different file.')
+    expect(screen.queryByText('Source CV · Imported')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry CV Import' })).toBeEnabled()
   })
 
   it('returns from the start options to the saved name and updates it without creating a second profile', async () => {
@@ -302,7 +338,12 @@ describe('workspace routes', () => {
   it('offers the three options after saving, then restores My Vitae after an upload is accepted', async () => {
     const { loadHome, onboardFaculty, uploadCv, initial } = mockWorkspace(['FACULTY'], { onboardingNeeded: true })
     loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false, vitaeStarted: false, personalVitae: draftVitae })
-    uploadCv.mockResolvedValue({ originalFilename: 'vitae.pdf', processingJobId: 'job-1', processingStatus: 'QUEUED' })
+    uploadCv.mockResolvedValue({
+      id: '0199f80f-3bf3-7ed1-b5f8-060591413967',
+      originalFilename: 'vitae.pdf',
+      processingJobId: '0199f80f-3bf3-7ed1-b5f8-060591413968',
+      processingStatus: 'QUEUED',
+    })
     const router = renderWorkspace()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
@@ -311,7 +352,10 @@ describe('workspace routes', () => {
 
     expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
     expect(onboardFaculty).toHaveBeenCalledOnce()
-    expect(onboardFaculty).toHaveBeenCalledWith(expect.objectContaining({ displayName: 'Test A. User' }))
+    expect(onboardFaculty).toHaveBeenCalledWith(expect.objectContaining({
+      displayName: 'Test A. User',
+      applyNameChanges: true,
+    }))
     expect(screen.queryByRole('heading', { name: 'Information on File' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Paste CV Text' })).toBeDisabled()
@@ -329,7 +373,7 @@ describe('workspace routes', () => {
     expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/my-vitae')
     expect(screen.getByRole('navigation')).toBeInTheDocument()
-    expect(screen.getByText('vitae.pdf · Processing')).toBeInTheDocument()
+    expect(screen.getByText('vitae.pdf · Queued')).toBeInTheDocument()
   })
 
   it('explains why import is unavailable when the new profile has no cycle record', async () => {

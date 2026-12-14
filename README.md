@@ -40,8 +40,9 @@ immediately.
 
 **Import CV** requires a current review cycle and a faculty record in it. After an upload is
 accepted, you can continue to **My Vitae** while it processes. **Build Manually** opens the
-builder without a review cycle. **Paste CV Text** is marked **Coming soon**. When you reload the
-app from its home URL with the same saved profile, you land on **My Vitae**.
+builder without a review cycle. **Paste CV Text** is marked **Coming Soon**. Reopening the app
+returns you to the start options until a CV upload is accepted or a manual entry is saved. After
+that, reopening the app takes you to **My Vitae**.
 
 ## Architecture
 

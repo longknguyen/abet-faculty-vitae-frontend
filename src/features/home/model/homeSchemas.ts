@@ -59,6 +59,8 @@ export const homeDataSchema = z.object({
           originalFilename: nonBlankText,
           jobStatus: processingJobStatusSchema,
           processingStage: processingStageSchema,
+        processingJobId: z.uuid().nullish(),
+        errorMessage: z.string().nullish(),
         })
         .nullable(),
       nextReviewItem: z

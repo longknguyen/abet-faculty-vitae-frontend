@@ -59,7 +59,8 @@ export function GetStartedPage() {
 
   async function saveProfile(request: FacultyOnboardingRequest, hasChanges: boolean) {
     const needsSave = data.onboardingNeeded || hasChanges
-    if (needsSave && !(await onSaveFacultyName(request))) return
+    const confirmation = data.onboardingNeeded && hasChanges ? { ...request, applyNameChanges: true } : request
+    if (needsSave && !(await onSaveFacultyName(confirmation))) return
 
     setSearchParams({}, { replace: true })
   }
