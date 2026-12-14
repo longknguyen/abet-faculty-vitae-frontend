@@ -71,7 +71,7 @@ export function FacultyOnboardingForm({
     <section
       id="faculty-onboarding"
       aria-labelledby="onboarding-title"
-      className="vitae-step-enter w-full max-w-2xl"
+      className="vitae-profile w-full max-w-2xl"
     >
       <button type="button" className="text-button" onClick={onBack} disabled={submitting}>
         Back to Introduction
