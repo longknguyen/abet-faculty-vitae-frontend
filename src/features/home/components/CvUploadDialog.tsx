@@ -52,7 +52,7 @@ export function CvUploadDialog({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Import CV">
+    <Modal open={open} onClose={onClose} title="Import CV" className="vitae-upload-dialog">
       <form className="grid gap-6" onSubmit={(event) => { void handleSubmit(event) }}>
         <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
           Choose the current CV you want to use. PDF or DOCX, up to 10 MB.
@@ -85,7 +85,7 @@ export function CvUploadDialog({
 
         {state.status === 'processing' && (
           <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100" role="status">
-            <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={18} />
             <span>{stageLabels[state.stage]}</span>
           </div>
         )}

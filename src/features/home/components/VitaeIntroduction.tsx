@@ -12,7 +12,7 @@ export function VitaeIntroduction({ onContinue }: VitaeIntroductionProps) {
   }, [])
 
   return (
-    <section className="vitae-welcome w-full max-w-2xl text-center" aria-labelledby="vitae-introduction-title">
+    <section className="vitae-step-enter w-full max-w-2xl text-center" aria-labelledby="vitae-introduction-title">
       <h1
         id="vitae-introduction-title"
         ref={heading}
@@ -27,7 +27,7 @@ export function VitaeIntroduction({ onContinue }: VitaeIntroductionProps) {
       <p className="mx-auto mt-3 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300">
         Use your existing CV or enter your education, experience, and contributions directly.
       </p>
-      <button type="button" className="text-button mt-6 underline-offset-4 hover:underline" onClick={onContinue}>
+      <button type="button" className="text-button vitae-action mt-6 underline-offset-4 hover:underline" onClick={onContinue}>
         Continue
       </button>
     </section>

@@ -854,7 +854,7 @@ function VitaeBuilder() {
     ].filter(Boolean).length
 
     return (
-        <main className="min-h-screen py-6">
+        <main className="vitae-step-enter min-h-screen py-6">
             <style>{`
                 @media print {
                     @page { size: letter; margin: 1in; }

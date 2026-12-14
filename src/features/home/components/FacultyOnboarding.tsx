@@ -71,7 +71,7 @@ export function FacultyOnboardingForm({
     <section
       id="faculty-onboarding"
       aria-labelledby="onboarding-title"
-      className="w-full max-w-2xl"
+      className="vitae-step-enter w-full max-w-2xl"
     >
       <button type="button" className="text-button" onClick={onBack} disabled={submitting}>
         Back to Introduction
@@ -161,7 +161,7 @@ export function FacultyOnboardingForm({
           <p role="alert" className="mt-5 text-sm text-red-600 dark:text-red-300">{error}</p>
         )}
 
-        <button type="submit" disabled={submitting} className="primary-button mt-6">
+        <button type="submit" disabled={submitting} className="primary-button vitae-action mt-6">
           {submitting ? 'Continuing…' : 'Continue'}
         </button>
       </form>
