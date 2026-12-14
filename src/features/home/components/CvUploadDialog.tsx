@@ -9,6 +9,7 @@ interface CvUploadDialogProps {
   open: boolean
   state: CvUploadState
   onClose: () => void
+  onContinue?: () => void
   onUpload: (file: File) => Promise<void>
 }
 
@@ -25,11 +26,15 @@ export function CvUploadDialog({
   open,
   state,
   onClose,
+  onContinue,
   onUpload,
 }: CvUploadDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File>()
   const [validationError, setValidationError] = useState<string | null>(null)
   const busy = state.status === 'uploading' || state.status === 'processing'
+  const continueAction = state.status === 'processing' || state.status === 'complete'
+    ? onContinue
+    : undefined
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -102,9 +107,15 @@ export function CvUploadDialog({
               {state.status === 'uploading' ? 'Uploading…' : busy ? 'Processing…' : 'Import CV'}
             </button>
           )}
-          <button type="button" className="text-button" onClick={onClose}>
-            {state.status === 'complete' ? 'Continue' : 'Cancel'}
-          </button>
+          {continueAction === undefined ? (
+            <button type="button" className="text-button" onClick={onClose}>
+              {state.status === 'complete' ? 'Continue' : 'Cancel'}
+            </button>
+          ) : (
+            <button type="button" className="text-button" onClick={continueAction}>
+              Continue to My Vitae
+            </button>
+          )}
         </div>
       </form>
     </Modal>

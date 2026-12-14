@@ -71,7 +71,7 @@ export function FacultyOnboardingForm({
     <section
       id="faculty-onboarding"
       aria-labelledby="onboarding-title"
-      className="mx-auto max-w-2xl py-10 sm:py-14"
+      className="w-full max-w-2xl"
     >
       <button type="button" className="text-button" onClick={onBack} disabled={submitting}>
         Back to Welcome

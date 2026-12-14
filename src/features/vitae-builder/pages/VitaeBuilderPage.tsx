@@ -683,10 +683,6 @@ export function VitaeBuilderPage() {
         return <Navigate to="/" replace />
     }
 
-    if (data.onboardingNeeded) {
-        return <Navigate to="/my-vitae" replace />
-    }
-
     return <VitaeBuilder />
 }
 

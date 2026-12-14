@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, vi } from 'vitest'
 
@@ -55,13 +55,14 @@ function mockWorkspace(roles: RoleName[], data: Partial<HomeData> = {}) {
   }
   const loadHome = vi.fn().mockResolvedValueOnce(initial).mockResolvedValue(initial)
   const onboardFaculty = vi.fn().mockResolvedValue({})
+  const uploadCv = vi.fn()
   vi.mocked(createHomeApi).mockResolvedValue({
     loadHome,
     onboardFaculty,
-    uploadCv: vi.fn(),
-    loadCvProcessingStatus: vi.fn(),
+    uploadCv,
+    loadCvProcessingStatus: vi.fn(() => new Promise<never>(() => undefined)),
   })
-  return { loadHome, onboardFaculty, initial }
+  return { loadHome, onboardFaculty, uploadCv, initial }
 }
 
 function renderWorkspace(path = '/') {
@@ -151,20 +152,22 @@ describe('workspace routes', () => {
     expect(router.state.location.pathname).toBe('/faculty-reviews')
   })
 
-  it('explains Vitae and shows the prefilled profile after choosing an available option', async () => {
-    const { onboardFaculty } = mockWorkspace(['FACULTY'], { onboardingNeeded: true })
-    renderWorkspace()
+  it('shows a standalone welcome before the prefilled profile, even from a dashboard link', async () => {
+    const { onboardFaculty } = mockWorkspace(['FACULTY', 'ADMIN'], { onboardingNeeded: true })
+    const router = renderWorkspace('/faculty-reviews')
 
     expect(await screen.findByRole('heading', { name: 'Welcome to Vitae.' })).toHaveFocus()
-    expect(screen.getByText(/create your faculty vitae for ABET review/i)).toBeInTheDocument()
-    const paste = screen.getByRole('button', { name: 'Paste CV Text' })
-    expect(paste).toBeDisabled()
-    expect(paste).toHaveAccessibleDescription('Coming soon.')
-    expect(screen.getByRole('button', { name: 'Build Manually' })).toBeEnabled()
+    expect(router.state.location.pathname).toBe('/get-started')
+    expect(screen.getByText(/University of Virginia.*ABET accreditation reviews/i)).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Build Manually' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Information on File' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Import CV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }))
 
     expect(screen.getByRole('heading', { name: 'Information on File' })).toHaveFocus()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
     expect(screen.getByLabelText(/given name/i)).toHaveValue('Test')
     expect(screen.getByLabelText(/family name/i)).toHaveValue('User')
     expect(screen.getByLabelText(/name shown on your vitae/i)).toHaveValue('Test User')
@@ -174,19 +177,36 @@ describe('workspace routes', () => {
     expect(onboardFaculty).not.toHaveBeenCalled()
   })
 
-  it('opens the upload form automatically after confirming a provisioned profile', async () => {
-    const { loadHome, onboardFaculty, initial } = mockWorkspace(['FACULTY'], { onboardingNeeded: true })
+  it('offers the three options after saving, then restores My Vitae after an upload is accepted', async () => {
+    const { loadHome, onboardFaculty, uploadCv, initial } = mockWorkspace(['FACULTY'], { onboardingNeeded: true })
     loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false, personalVitae: draftVitae })
-    renderWorkspace()
+    uploadCv.mockResolvedValue({ originalFilename: 'vitae.pdf', processingJobId: 'job-1', processingStatus: 'QUEUED' })
+    const router = renderWorkspace()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Import CV' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }))
     fireEvent.change(screen.getByLabelText('Name Shown on Your Vitae'), { target: { value: 'Test A. User' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-    expect(await screen.findByRole('dialog', { name: 'Import CV' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
     expect(onboardFaculty).toHaveBeenCalledOnce()
     expect(onboardFaculty).toHaveBeenCalledWith(expect.objectContaining({ displayName: 'Test A. User' }))
-    expect(screen.queryByRole('heading', { name: 'Welcome to Vitae.' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Information on File' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Paste CV Text' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Paste CV Text' })).toHaveAccessibleDescription('Coming soon.')
+    expect(screen.getByRole('link', { name: 'Build Manually' })).toHaveAttribute('href', '/build-vitae')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import CV' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Import CV' })
+    const file = new File(['sample'], 'vitae.pdf', { type: 'application/pdf' })
+    fireEvent.change(within(dialog).getByLabelText(/choose a file/i), { target: { files: [file] } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Import CV' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue to My Vitae' }))
+
+    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/my-vitae')
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+    expect(screen.getByText('vitae.pdf · Processing')).toBeInTheDocument()
   })
 
   it('explains why import is unavailable when the new profile has no cycle record', async () => {
@@ -194,10 +214,10 @@ describe('workspace routes', () => {
     loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false })
     renderWorkspace()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Import CV' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Import CV' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Import CV' })).toBeDisabled()
     expect(screen.getByText(/ask your review-cycle administrator/i)).toBeInTheDocument()
@@ -215,10 +235,9 @@ describe('workspace routes', () => {
     const router = renderWorkspace('/build-vitae')
 
     expect(await screen.findByRole('heading', { name: 'Welcome to Vitae.' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/my-vitae')
+    expect(router.state.location.pathname).toBe('/get-started')
     expect(loadFacultyVitae).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Import CV' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Build Manually' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not finish loading your profile/i)
@@ -226,8 +245,13 @@ describe('workspace routes', () => {
     expect(loadFacultyVitae).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Import CV' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('link', { name: 'Build Manually' }))
     expect(await screen.findByRole('heading', { name: 'Build Your Vitae' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/build-vitae')
+    fireEvent.click(screen.getByRole('link', { name: 'Back to My Vitae' }))
+    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
   })
 
   it('opens the upload form when an onboarded faculty user imports a CV', async () => {
