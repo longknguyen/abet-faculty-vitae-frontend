@@ -198,8 +198,26 @@ input {
     animation-fill-mode: both;
   }
 
-  .vitae-introduction {
-    animation: vitae-introduction-enter 640ms ease-out;
+  .vitae-introduction > h1,
+  .vitae-introduction-copy > p,
+  .vitae-introduction > button {
+    animation: vitae-step-enter 480ms ease-out both;
+  }
+
+  .vitae-introduction-copy > p:first-child {
+    animation-delay: 160ms;
+  }
+
+  .vitae-introduction-copy > p + p {
+    animation-delay: 310ms;
+  }
+
+  .vitae-introduction > button {
+    animation-delay: 460ms;
+  }
+
+  .vitae-introduction > button:focus-visible {
+    animation: none;
   }
 
   .vitae-step-enter {
@@ -228,11 +246,6 @@ input {
   76% {
     opacity: 1;
   }
-}
-
-@keyframes vitae-introduction-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 @keyframes vitae-step-enter {

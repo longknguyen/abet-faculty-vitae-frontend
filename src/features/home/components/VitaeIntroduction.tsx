@@ -21,7 +21,7 @@ export function VitaeIntroduction({ onContinue }: VitaeIntroductionProps) {
       >
         A vitae for ABET review.
       </h1>
-      <div className="mx-auto mt-6 max-w-lg space-y-3 text-balance text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+      <div className="vitae-introduction-copy mx-auto mt-6 max-w-lg space-y-3 text-balance text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
         <p>
           Developed for the University of Virginia, Vitae helps faculty prepare a concise, consistent record for ABET accreditation reviews.
         </p>
