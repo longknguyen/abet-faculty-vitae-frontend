@@ -181,7 +181,7 @@ describe('workspace routes', () => {
     const { onboardFaculty } = mockWorkspace(['FACULTY', 'ADMIN'], { onboardingNeeded: true })
     const router = renderWorkspace('/faculty-reviews')
 
-    expect(await screen.findByRole('heading', { name: 'About Vitae.' })).toHaveFocus()
+    expect(await screen.findByRole('heading', { name: 'About Vitae...' })).toHaveFocus()
     expect(screen.queryByRole('heading', { name: 'Welcome to Vitae.' })).not.toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/get-started')
     expect(screen.getByText(/University of Virginia.*ABET accreditation reviews/i)).toBeInTheDocument()
@@ -199,7 +199,7 @@ describe('workspace routes', () => {
     expect(screen.getByLabelText(/name shown on your vitae/i)).toHaveValue('Test User')
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to Introduction' }))
-    expect(screen.getByRole('heading', { name: 'About Vitae.' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'About Vitae...' })).toHaveFocus()
     expect(onboardFaculty).not.toHaveBeenCalled()
   })
 
@@ -261,7 +261,7 @@ describe('workspace routes', () => {
     vi.mocked(loadFacultyVitae).mockResolvedValue(createInitialVitaeData('Test User'))
     const router = renderWorkspace('/build-vitae')
 
-    expect(await screen.findByRole('heading', { name: 'About Vitae.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'About Vitae...' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/get-started')
     expect(loadFacultyVitae).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))

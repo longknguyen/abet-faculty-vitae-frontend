@@ -22,7 +22,7 @@ export function VitaeIntroduction({ onContinue }: VitaeIntroductionProps) {
         tabIndex={-1}
         className="onboarding-step-title vitae-cinematic-title"
       >
-        About Vitae.
+        About Vitae...
       </h1>
       <div className="vitae-introduction-copy max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
         <p>
