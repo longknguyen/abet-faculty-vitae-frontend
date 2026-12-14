@@ -90,7 +90,8 @@ export const homeDataSchema = z.object({
       version: z.number().int().nonnegative().nullable(),
     }),
   ),
-    onboardingNeeded: z.boolean(),
+  onboardingNeeded: z.boolean(),
+  vitaeStarted: z.boolean().optional(),
 })
 
 export type HomeData = z.infer<typeof homeDataSchema>

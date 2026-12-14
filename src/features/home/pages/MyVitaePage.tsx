@@ -10,6 +10,10 @@ export function MyVitaePage() {
     return <Navigate to="/" replace />
   }
 
+  if (data.vitaeStarted === false) {
+    return <Navigate to="/get-started" replace />
+  }
+
   return (
     <main>
       <PersonalVitaeSection

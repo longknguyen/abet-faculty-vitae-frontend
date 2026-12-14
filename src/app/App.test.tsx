@@ -5,7 +5,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { rememberWorkspaceLoading } from '../features/auth/netBadgeAuthentication'
 import { createHomeApi } from '../features/home/api/createHomeApi'
 import type { HomeData, RoleName } from '../features/home/model/homeSchemas'
-import { loadFacultyVitae } from '../features/vitae-builder/api/FacultyVitaeApi'
+import { loadFacultyVitae, saveFacultyVitae } from '../features/vitae-builder/api/FacultyVitaeApi'
 import { createInitialVitaeData } from '../features/vitae-builder/model/initialVitaeData'
 import { ApiError } from '../shared/http/ApiError'
 import { workspaceRoutes } from './workspaceRoutes'
@@ -37,6 +37,7 @@ const homeData: HomeData = {
     },
   ],
   onboardingNeeded: false,
+  vitaeStarted: true,
 }
 
 const draftVitae: NonNullable<HomeData['personalVitae']> = {
@@ -218,6 +219,32 @@ describe('workspace routes', () => {
     expect(onboardFaculty).not.toHaveBeenCalled()
   })
 
+  it.each(['/', '/my-vitae'])('resumes the start options at %s when the profile is the only saved work', async (path) => {
+    mockWorkspace(['FACULTY'], { vitaeStarted: false, personalVitae: draftVitae })
+    const router = renderWorkspace(path)
+
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
+    expect(router.state.location.pathname).toBe('/get-started')
+    expect(screen.queryByRole('heading', { name: 'Information on File' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('reopens My Vitae after a saved upload even while processing is queued', async () => {
+    mockWorkspace(['FACULTY'], { vitaeStarted: true, personalVitae: {
+      ...draftVitae,
+      sourceCv: {
+        uploadId: '0199f80f-3bf3-7ed1-b5f8-060591413967',
+        originalFilename: 'vitae.pdf',
+        jobStatus: 'QUEUED',
+        processingStage: 'QUEUED',
+      },
+    } })
+    const router = renderWorkspace()
+
+    expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/my-vitae')
+  })
+
   it('returns from the start options to the saved name and updates it without creating a second profile', async () => {
     const { loadHome, onboardFaculty, updateFacultyName } = mockWorkspace(['FACULTY'], {
       currentUser: {
@@ -274,7 +301,7 @@ describe('workspace routes', () => {
 
   it('offers the three options after saving, then restores My Vitae after an upload is accepted', async () => {
     const { loadHome, onboardFaculty, uploadCv, initial } = mockWorkspace(['FACULTY'], { onboardingNeeded: true })
-    loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false, personalVitae: draftVitae })
+    loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false, vitaeStarted: false, personalVitae: draftVitae })
     uploadCv.mockResolvedValue({ originalFilename: 'vitae.pdf', processingJobId: 'job-1', processingStatus: 'QUEUED' })
     const router = renderWorkspace()
 
@@ -324,6 +351,7 @@ describe('workspace routes', () => {
     const { loadHome, onboardFaculty, initial } = mockWorkspace(['FACULTY'], {
       onboardingNeeded: true,
       cycle: null,
+      vitaeStarted: false,
     })
     loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false })
     onboardFaculty.mockRejectedValueOnce(new Error('Save failed'))
@@ -347,6 +375,19 @@ describe('workspace routes', () => {
     fireEvent.click(within(manualCard).getByText('Add your education, experience, and other entries yourself.'))
     expect(await screen.findByRole('heading', { name: 'Build Your Vitae' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/build-vitae')
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Start Options' }))
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
+    expect(saveFacultyVitae).not.toHaveBeenCalled()
+
+    vi.mocked(saveFacultyVitae).mockImplementation((draft) => Promise.resolve(draft))
+    fireEvent.click(screen.getByRole('link', { name: 'Build Manually' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Education' }))
+    fireEvent.change(screen.getByPlaceholderText('e.g. Bachelor of Science'), { target: { value: 'PhD' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. Computer Science'), { target: { value: 'Computer Science' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. University of Virginia'), { target: { value: 'University of Virginia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('All changes saved', undefined, { timeout: 3000 })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('link', { name: 'Back to My Vitae' }))
     expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
   })

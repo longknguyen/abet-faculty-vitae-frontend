@@ -23,6 +23,7 @@ export interface HomeController {
   saveFacultyName: (request: FacultyOnboardingRequest) => Promise<boolean>
   onboardingSubmitting: boolean
   onboardingError: string | null
+  markVitaeStarted: () => void
   cvUploadState: CvUploadState
   uploadCv: (file: File) => Promise<void>
 }
@@ -145,6 +146,12 @@ export function useHomeController(): HomeController {
     [loadState],
   )
 
+  const markVitaeStarted = useCallback(() => {
+    setLoadState((current) => current.status === 'ready' && current.data.vitaeStarted !== true
+      ? { ...current, data: { ...current.data, vitaeStarted: true } }
+      : current)
+  }, [])
+
   const uploadCv = useCallback(async (file: File) => {
     processingAbortController.current?.abort()
     const abortController = new AbortController()
@@ -154,6 +161,7 @@ export function useHomeController(): HomeController {
     try {
       const api = await createHomeApi()
       const receipt = await api.uploadCv(file, abortController.signal)
+      markVitaeStarted()
       setCvUploadState({
         status: 'processing',
         filename: receipt.originalFilename,
@@ -198,7 +206,7 @@ export function useHomeController(): HomeController {
         message: 'The CV could not be uploaded. Review the file and try again.',
       })
     }
-  }, [])
+  }, [markVitaeStarted])
 
   return {
     loadState,
@@ -206,6 +214,7 @@ export function useHomeController(): HomeController {
     saveFacultyName,
     onboardingSubmitting,
     onboardingError,
+    markVitaeStarted,
     cvUploadState,
     uploadCv,
   }

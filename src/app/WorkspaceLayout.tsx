@@ -46,6 +46,7 @@ export function WorkspaceLayout() {
     onSaveFacultyName: controller.saveFacultyName,
     onboardingSubmitting: controller.onboardingSubmitting,
     onboardingError: controller.onboardingError,
+    onVitaeStarted: controller.markVitaeStarted,
     cvUploadState: controller.cvUploadState,
     onUploadCv: controller.uploadCv,
   }

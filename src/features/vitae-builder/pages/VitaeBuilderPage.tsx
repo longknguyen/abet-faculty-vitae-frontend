@@ -687,6 +687,7 @@ export function VitaeBuilderPage() {
 }
 
 function VitaeBuilder() {
+    const { data, onVitaeStarted } = useWorkspace()
     const [vitae, setVitae] = useState<VitaeData>(() =>
         createInitialVitaeData(''),
     )
@@ -752,7 +753,10 @@ function VitaeBuilder() {
                 .catch(() => undefined)
                 .then(async () => {
                     setSaveStatus('saving')
-                    await saveFacultyVitae(snapshot)
+                    const saved = await saveFacultyVitae(snapshot)
+                    if (Object.values(saved).some((section) => Array.isArray(section) && section.length > 0)) {
+                        onVitaeStarted()
+                    }
                 })
 
             saveQueue.current = operation
@@ -771,7 +775,7 @@ function VitaeBuilder() {
         return () => {
             window.clearTimeout(timeout)
         }
-    }, [vitae, loadStatus])
+    }, [vitae, loadStatus, onVitaeStarted])
 
     const updateName = (name: string) => {
         setVitae((current) => ({ ...current, name }))
@@ -950,8 +954,8 @@ function VitaeBuilder() {
                         <FileText size={16} />
                         Download PDF
                     </button>
-                    <Link to="/my-vitae" className="text-button">
-                        Back to My Vitae
+                    <Link to={data.vitaeStarted === false ? '/get-started' : '/my-vitae'} className="text-button">
+                        {data.vitaeStarted === false ? 'Back to Start Options' : 'Back to My Vitae'}
                     </Link>
                 </div>
             </div>

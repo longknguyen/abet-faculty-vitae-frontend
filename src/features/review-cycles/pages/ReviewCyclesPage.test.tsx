@@ -30,6 +30,7 @@ function workspace(homeData: HomeData): WorkspaceContext {
     onSaveFacultyName: vi.fn(),
     onboardingSubmitting: false,
     onboardingError: null,
+    onVitaeStarted: vi.fn(),
     cvUploadState: { status: 'idle' },
     onUploadCv: async () => {},
   }
