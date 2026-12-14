@@ -31,6 +31,18 @@ the Vite proxy. This exercises the real API client, runtime response validation,
 database-backed onboarding flow; only the institutional login is replaced. See the backend README
 for the `DEV_USER_*` settings used to switch identities and roles.
 
+### First-time faculty onboarding
+
+Test with a fresh `DEV_USER_EMAIL` and `DEV_USER_ROLES=FACULTY`. Open the frontend to see the
+welcome and introduction, then confirm the prefilled name on **Information on File**. Saving the
+profile reveals the three start options. With reduced motion enabled, the introduction opens
+immediately.
+
+**Import CV** requires a current review cycle and a faculty record in it. After an upload is
+accepted, you can continue to **My Vitae** while it processes. **Build Manually** opens the
+builder without a review cycle. **Paste CV Text** is marked **Coming soon**. When you reload the
+app from its home URL with the same saved profile, you land on **My Vitae**.
+
 ## Architecture
 
 The source is organised by feature so domain types, API contracts, orchestration and presentation remain close together:
@@ -54,7 +66,8 @@ Components never own server data. `HomeApi` is the boundary for backend operatio
 
 - `GET /api/home`
 
-The initial frontend is intentionally read-only. CV importing, review changes and verification will be connected in later workflows.
+Faculty can import a CV or edit their vitae in the manual builder. Reviewing and confirming
+extracted entries and verifying vitae still require additional UI work.
 
 ## Deployment
 
