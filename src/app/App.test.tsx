@@ -379,7 +379,9 @@ describe('workspace routes', () => {
     expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
     expect(saveFacultyVitae).not.toHaveBeenCalled()
 
-    vi.mocked(saveFacultyVitae).mockImplementation((draft) => Promise.resolve(draft))
+    vi.mocked(saveFacultyVitae)
+      .mockRejectedValueOnce(new Error('Save failed'))
+      .mockImplementation((draft) => Promise.resolve(draft))
     fireEvent.click(screen.getByRole('link', { name: 'Build Manually' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Add Education' }))
     fireEvent.change(screen.getByPlaceholderText('e.g. Bachelor of Science'), { target: { value: 'PhD' } })
@@ -387,8 +389,15 @@ describe('workspace routes', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. University of Virginia'), { target: { value: 'University of Virginia' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByText('All changes saved', undefined, { timeout: 3000 })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: 'Back to My Vitae' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Start Options' }))
+    expect(await screen.findByText('Save failed')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/build-vitae')
+    expect(screen.getAllByText('PhD in Computer Science').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Start Options' }))
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toBeInTheDocument()
+    expect(saveFacultyVitae).toHaveBeenCalledTimes(2)
+    await act(async () => { await router.navigate('/') })
     expect(await screen.findByRole('heading', { name: 'Your faculty vitae.' })).toBeInTheDocument()
   })
 
