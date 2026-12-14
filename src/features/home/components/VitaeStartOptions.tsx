@@ -25,35 +25,46 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
       </h1>
 
       <ul className="vitae-step-enter mt-8 grid gap-4 md:grid-cols-3">
-        <li className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 p-5 dark:border-white/15">
+        <li className="flex">
           <button
             type="button"
-            className="primary-button vitae-action"
+            className="vitae-option-card vitae-action"
             disabled={importUnavailable !== null}
+            aria-labelledby="start-import-title"
             aria-describedby="start-import-description"
             onClick={onImport}
           >
-            Import CV
+            <span id="start-import-title" className="font-semibold">Import CV</span>
+            <span id="start-import-description" className="vitae-option-description">
+              {importUnavailable ?? 'Upload a PDF or Word document to create draft entries.'}
+            </span>
           </button>
-          <p id="start-import-description" className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-            {importUnavailable ?? 'Upload a PDF or Word document to create draft entries.'}
-          </p>
         </li>
-        <li className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 p-5 dark:border-white/15">
-          <button type="button" className="text-button" disabled aria-describedby="start-paste-description">
-            Paste CV Text
+        <li className="flex">
+          <button
+            type="button"
+            className="vitae-option-card"
+            disabled
+            aria-labelledby="start-paste-title"
+            aria-describedby="start-paste-description"
+          >
+            <span id="start-paste-title" className="font-semibold">Paste CV Text</span>
+            <span id="start-paste-description" className="vitae-option-description">Coming soon.</span>
           </button>
-          <p id="start-paste-description" className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-            Coming soon.
-          </p>
         </li>
-        <li className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 p-5 dark:border-white/15">
-          <Link to="/build-vitae" replace className="text-button vitae-action" aria-describedby="start-manual-description">
-            Build Manually
+        <li className="flex">
+          <Link
+            to="/build-vitae"
+            replace
+            className="vitae-option-card vitae-action"
+            aria-labelledby="start-manual-title"
+            aria-describedby="start-manual-description"
+          >
+            <span id="start-manual-title" className="font-semibold">Build Manually</span>
+            <span id="start-manual-description" className="vitae-option-description">
+              Add your education, experience, and other entries yourself.
+            </span>
           </Link>
-          <p id="start-manual-description" className="text-sm leading-6 text-slate-600 dark:text-slate-300">
-            Add your education, experience, and other entries yourself.
-          </p>
         </li>
       </ul>
     </section>

@@ -53,6 +53,36 @@ input {
   outline: none;
 }
 
+.vitae-option-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid light-dark(#cbd5e1, #ffffff26);
+  border-radius: 1rem;
+  background: light-dark(#ffffff, #1c1a22);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.vitae-option-card:not(:disabled):hover {
+  border-color: light-dark(#7da8df, #5e81b2);
+  background: light-dark(#f4f8ff, #252944);
+}
+
+.vitae-option-card:disabled {
+  background: light-dark(#f8fafc, #1b191f);
+  color: light-dark(#64748b, #a5a0af);
+  opacity: 1;
+}
+
+.vitae-option-description {
+  color: light-dark(#475569, #cbd5e1);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 @layer components {
   .primary-button {
     display: inline-flex;
