@@ -140,8 +140,25 @@ input {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .vitae-welcome-title {
+    animation-name: vitae-welcome-title;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: both;
+  }
+
   .vitae-welcome {
     animation: vitae-welcome-enter 260ms ease-out;
+  }
+}
+
+@keyframes vitae-welcome-title {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  76% {
+    opacity: 1;
   }
 }
 

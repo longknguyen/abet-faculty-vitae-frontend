@@ -74,7 +74,7 @@ export function FacultyOnboardingForm({
       className="w-full max-w-2xl"
     >
       <button type="button" className="text-button" onClick={onBack} disabled={submitting}>
-        Back to Welcome
+        Back to Introduction
       </button>
       <h1
         id="onboarding-title"

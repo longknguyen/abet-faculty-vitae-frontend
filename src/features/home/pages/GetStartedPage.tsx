@@ -1,12 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 
 import { useWorkspace } from '../../../app/workspaceContext'
 import { CvUploadDialog } from '../components/CvUploadDialog'
 import { FacultyOnboardingForm } from '../components/FacultyOnboarding'
+import { VitaeIntroduction } from '../components/VitaeIntroduction'
 import { VitaeStartOptions } from '../components/VitaeStartOptions'
-import { WelcomeToVitae } from '../components/WelcomeToVitae'
 import { cvImportUnavailableReason } from '../model/cvImportAvailability'
+
+const WELCOME_DURATION_MS = 3400
+type ProfileStep = 'welcome' | 'introduction' | 'profile'
+
+function initialProfileStep(): ProfileStep {
+  return globalThis.matchMedia('(prefers-reduced-motion: no-preference)').matches
+    ? 'welcome'
+    : 'introduction'
+}
 
 export function GetStartedPage() {
   const {
@@ -18,8 +27,15 @@ export function GetStartedPage() {
     onUploadCv,
   } = useWorkspace()
   const navigate = useNavigate()
-  const [reviewingProfile, setReviewingProfile] = useState(false)
+  const [profileStep, setProfileStep] = useState<ProfileStep>(initialProfileStep)
   const [cvUploadOpen, setCvUploadOpen] = useState(false)
+
+  useEffect(() => {
+    if (!data.onboardingNeeded || profileStep !== 'welcome') return
+
+    const timeout = globalThis.setTimeout(() => { setProfileStep('introduction') }, WELCOME_DURATION_MS)
+    return () => { globalThis.clearTimeout(timeout) }
+  }, [data.onboardingNeeded, profileStep])
 
   if (!data.currentUser.roles.includes('FACULTY')) {
     return <Navigate to="/" replace />
@@ -29,20 +45,28 @@ export function GetStartedPage() {
 
   return (
     <main className="grid min-h-dvh place-items-center bg-white px-5 py-8 text-[#1c1730] sm:px-8 dark:bg-[#16151b] dark:text-[#f9f5ff]">
-      {data.onboardingNeeded ? (
-        reviewingProfile ? (
-          <FacultyOnboardingForm
-            displayName={data.currentUser.displayName}
-            surname={data.currentUser.surname}
-            submitting={onboardingSubmitting}
-            error={onboardingError}
-            onBack={() => { setReviewingProfile(false) }}
-            onSubmit={(request) => { void onOnboardFaculty(request) }}
-          />
-        ) : (
-          <WelcomeToVitae onContinue={() => { setReviewingProfile(true) }} />
-        )
-      ) : (
+      {data.onboardingNeeded && profileStep === 'welcome' && (
+        <h1
+          className="vitae-welcome-title text-center text-5xl font-semibold tracking-[-0.06em] sm:text-7xl"
+          style={{ animationDuration: `${String(WELCOME_DURATION_MS)}ms` }}
+        >
+          Welcome to Vitae.
+        </h1>
+      )}
+      {data.onboardingNeeded && profileStep === 'introduction' && (
+        <VitaeIntroduction onContinue={() => { setProfileStep('profile') }} />
+      )}
+      {data.onboardingNeeded && profileStep === 'profile' && (
+        <FacultyOnboardingForm
+          displayName={data.currentUser.displayName}
+          surname={data.currentUser.surname}
+          submitting={onboardingSubmitting}
+          error={onboardingError}
+          onBack={() => { setProfileStep('introduction') }}
+          onSubmit={(request) => { void onOnboardFaculty(request) }}
+        />
+      )}
+      {!data.onboardingNeeded && (
         <>
           <VitaeStartOptions
             importUnavailable={importUnavailable}

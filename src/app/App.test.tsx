@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, vi } from 'vitest'
 
@@ -73,10 +73,13 @@ function renderWorkspace(path = '/') {
 
 beforeEach(() => {
   vi.mocked(createHomeApi).mockImplementation(() => new Promise(() => undefined))
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
 })
 
 afterEach(() => {
   vi.resetAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
   globalThis.sessionStorage.clear()
 })
 
@@ -152,18 +155,41 @@ describe('workspace routes', () => {
     expect(router.state.location.pathname).toBe('/faculty-reviews')
   })
 
-  it('shows a standalone welcome before the prefilled profile, even from a dashboard link', async () => {
+  it('holds the welcome title alone, then reveals the introduction and its Continue action', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+    mockWorkspace(['FACULTY'], { onboardingNeeded: true })
+    await act(async () => {
+      renderWorkspace('/get-started')
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    expect(screen.getByRole('heading', { name: 'Welcome to Vitae.' })).toBeInTheDocument()
+    expect(screen.queryByText(/University of Virginia/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(2500) })
+    expect(screen.getByRole('heading', { name: 'Welcome to Vitae.' })).toBeInTheDocument()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    expect(screen.queryByRole('heading', { name: 'Welcome to Vitae.' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'About Vitae' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled()
+  })
+
+  it('skips the timed title for reduced motion and keeps the profile separate from the introduction', async () => {
     const { onboardFaculty } = mockWorkspace(['FACULTY', 'ADMIN'], { onboardingNeeded: true })
     const router = renderWorkspace('/faculty-reviews')
 
-    expect(await screen.findByRole('heading', { name: 'Welcome to Vitae.' })).toHaveFocus()
+    expect(await screen.findByRole('heading', { name: 'About Vitae' })).toHaveFocus()
+    expect(screen.queryByRole('heading', { name: 'Welcome to Vitae.' })).not.toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/get-started')
     expect(screen.getByText(/University of Virginia.*ABET accreditation reviews/i)).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Build Manually' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Information on File' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(screen.getByRole('heading', { name: 'Information on File' })).toHaveFocus()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
@@ -172,8 +198,8 @@ describe('workspace routes', () => {
     expect(screen.getByLabelText(/family name/i)).toHaveValue('User')
     expect(screen.getByLabelText(/name shown on your vitae/i)).toHaveValue('Test User')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Welcome' }))
-    expect(screen.getByRole('heading', { name: 'Welcome to Vitae.' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Introduction' }))
+    expect(screen.getByRole('heading', { name: 'About Vitae' })).toHaveFocus()
     expect(onboardFaculty).not.toHaveBeenCalled()
   })
 
@@ -183,7 +209,7 @@ describe('workspace routes', () => {
     uploadCv.mockResolvedValue({ originalFilename: 'vitae.pdf', processingJobId: 'job-1', processingStatus: 'QUEUED' })
     const router = renderWorkspace()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     fireEvent.change(screen.getByLabelText('Name Shown on Your Vitae'), { target: { value: 'Test A. User' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -214,7 +240,7 @@ describe('workspace routes', () => {
     loadHome.mockResolvedValue({ ...initial, onboardingNeeded: false })
     renderWorkspace()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Get Started' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toBeInTheDocument()
@@ -234,10 +260,10 @@ describe('workspace routes', () => {
     vi.mocked(loadFacultyVitae).mockResolvedValue(createInitialVitaeData('Test User'))
     const router = renderWorkspace('/build-vitae')
 
-    expect(await screen.findByRole('heading', { name: 'Welcome to Vitae.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'About Vitae' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/get-started')
     expect(loadFacultyVitae).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Get Started' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not finish loading your profile/i)
