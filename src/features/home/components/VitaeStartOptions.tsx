@@ -5,9 +5,10 @@ import { Link } from 'react-router-dom'
 interface VitaeStartOptionsProps {
   importUnavailable: string | null
   onImport: () => void
+  onBack: () => void
 }
 
-export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOptionsProps) {
+export function VitaeStartOptions({ importUnavailable, onImport, onBack }: VitaeStartOptionsProps) {
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -71,6 +72,11 @@ export function VitaeStartOptions({ importUnavailable, onImport }: VitaeStartOpt
           </Link>
         </li>
       </ul>
+      <div className="mt-6 text-left">
+        <button type="button" className="text-button vitae-action vitae-pop-in [--vitae-pop-order:4]" onClick={onBack}>
+          Back
+        </button>
+      </div>
     </section>
   )
 }

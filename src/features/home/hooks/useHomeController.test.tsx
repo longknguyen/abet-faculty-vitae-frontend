@@ -19,6 +19,7 @@ describe('useHomeController', () => {
     const loadHome = vi.fn().mockRejectedValue(new ApiError('Authentication required', 401))
     vi.mocked(createHomeApi).mockResolvedValue({ loadHome,
       onboardFaculty: vi.fn(),
+      updateFacultyName: vi.fn(),
       uploadCv: vi.fn(),
       loadCvProcessingStatus: vi.fn(),
     })
@@ -38,6 +39,7 @@ describe('useHomeController', () => {
     const loadHome = vi.fn().mockRejectedValue(new ApiError('Access denied', 403))
     vi.mocked(createHomeApi).mockResolvedValue({ loadHome,
       onboardFaculty: vi.fn(),
+      updateFacultyName: vi.fn(),
       uploadCv: vi.fn(),
       loadCvProcessingStatus: vi.fn(),
     })
@@ -74,6 +76,7 @@ describe('useHomeController', () => {
     vi.mocked(createHomeApi).mockResolvedValue({
       loadHome,
       onboardFaculty,
+      updateFacultyName: vi.fn(),
       uploadCv: vi.fn(),
       loadCvProcessingStatus: vi.fn(),
     })
@@ -85,7 +88,7 @@ describe('useHomeController', () => {
     })
 
     await act(async () => {
-      await result.current.onboardFaculty({
+      await result.current.saveFacultyName({
         givenName: 'Test',
         familyName: 'User',
       })

@@ -20,7 +20,7 @@ type LoadState =
 export interface HomeController {
   loadState: LoadState
   retry: () => void
-  onboardFaculty: (request: FacultyOnboardingRequest) => Promise<void>
+  saveFacultyName: (request: FacultyOnboardingRequest) => Promise<boolean>
   onboardingSubmitting: boolean
   onboardingError: string | null
   cvUploadState: CvUploadState
@@ -109,24 +109,32 @@ export function useHomeController(): HomeController {
     setRequestNumber((value) => value + 1)
   }, [])
 
-  const onboardFaculty = useCallback(
+  const saveFacultyName = useCallback(
     async (request: FacultyOnboardingRequest) => {
+      if (loadState.status !== 'ready') return false
+
       setOnboardingSubmitting(true)
       setOnboardingError(null)
       try {
         const api = await createHomeApi()
 
-        await api.onboardFaculty(request)
+        if (loadState.data.onboardingNeeded) {
+          await api.onboardFaculty(request)
+        } else {
+          await api.updateFacultyName(request)
+        }
 
         const data = await api.loadHome()
         setLoadState({ data, status: 'ready' })
+        return true
       } catch {
         setOnboardingError('Could not finish loading your profile. Please try again later')
+        return false
       } finally {
         setOnboardingSubmitting(false)
       }
     },
-    [],
+    [loadState],
   )
 
   const uploadCv = useCallback(async (file: File) => {
@@ -187,7 +195,7 @@ export function useHomeController(): HomeController {
   return {
     loadState,
     retry,
-    onboardFaculty,
+    saveFacultyName,
     onboardingSubmitting,
     onboardingError,
     cvUploadState,

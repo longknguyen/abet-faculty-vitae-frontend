@@ -51,18 +51,20 @@ function mockWorkspace(roles: RoleName[], data: Partial<HomeData> = {}) {
   const initial: HomeData = {
     ...homeData,
     ...data,
-    currentUser: { ...homeData.currentUser, roles },
+    currentUser: { ...homeData.currentUser, ...data.currentUser, roles },
   }
   const loadHome = vi.fn().mockResolvedValueOnce(initial).mockResolvedValue(initial)
   const onboardFaculty = vi.fn().mockResolvedValue({})
+  const updateFacultyName = vi.fn().mockResolvedValue({})
   const uploadCv = vi.fn()
   vi.mocked(createHomeApi).mockResolvedValue({
     loadHome,
     onboardFaculty,
+    updateFacultyName,
     uploadCv,
     loadCvProcessingStatus: vi.fn(() => new Promise<never>(() => undefined)),
   })
-  return { loadHome, onboardFaculty, uploadCv, initial }
+  return { loadHome, onboardFaculty, updateFacultyName, uploadCv, initial }
 }
 
 function renderWorkspace(path = '/') {
@@ -192,6 +194,7 @@ describe('workspace routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(screen.getByRole('heading', { name: 'Information on File' })).toHaveFocus()
+    expect(router.state.location.search).toBe('?step=profile')
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Import CV' })).not.toBeInTheDocument()
     expect(screen.getByLabelText(/given name/i)).toHaveValue('Test')
@@ -201,6 +204,59 @@ describe('workspace routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByRole('heading', { name: 'About Vitae...' })).toHaveFocus()
     expect(onboardFaculty).not.toHaveBeenCalled()
+  })
+
+  it('opens the bookmarked name form without replaying the welcome', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+    const { onboardFaculty } = mockWorkspace(['FACULTY'], { onboardingNeeded: true })
+    renderWorkspace('/get-started?step=profile')
+
+    expect(await screen.findByRole('heading', { name: 'Information on File' })).toHaveFocus()
+    expect(screen.queryByRole('heading', { name: 'Welcome to Vitae.' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Family Name *')).toHaveValue('User')
+    expect(onboardFaculty).not.toHaveBeenCalled()
+  })
+
+  it('returns from the start options to the saved name and updates it without creating a second profile', async () => {
+    const { onboardFaculty, updateFacultyName } = mockWorkspace(['FACULTY'], {
+      currentUser: {
+        ...homeData.currentUser,
+        facultyName: {
+          givenName: 'Taylor',
+          middleName: 'Lee',
+          familyName: 'User',
+          suffix: 'Jr.',
+          displayNameOverride: 'Test User',
+        },
+      },
+    })
+    const router = renderWorkspace('/get-started')
+
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('heading', { name: 'Information on File' })).toHaveFocus()
+    expect(router.state.location.search).toBe('?step=profile')
+    expect(screen.getByLabelText('Given Name *')).toHaveValue('Taylor')
+    expect(screen.getByLabelText('Middle Name')).toHaveValue('Lee')
+    expect(screen.getByLabelText('Suffix')).toHaveValue('Jr.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
+    expect(updateFacultyName).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.change(screen.getByLabelText('Name Shown on Your Vitae'), { target: { value: 'Taylor User' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('heading', { name: 'How Would You Like to Start?' })).toHaveFocus()
+    expect(router.state.location.search).toBe('')
+    expect(onboardFaculty).not.toHaveBeenCalled()
+    expect(updateFacultyName).toHaveBeenCalledExactlyOnceWith({
+      givenName: 'Taylor',
+      middleName: 'Lee',
+      familyName: 'User',
+      suffix: 'Jr.',
+      displayName: 'Taylor User',
+    })
   })
 
   it('offers the three options after saving, then restores My Vitae after an upload is accepted', async () => {

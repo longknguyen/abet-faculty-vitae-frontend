@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 
 import type { FacultyOnboardingRequest } from '../api/HomeApi'
+import type { FacultyName } from '../model/homeSchemas'
 
 interface FacultyOnboardingProps {
   displayName: string
   surname: string | null
+  facultyName?: FacultyName | null
   submitting: boolean
   error: string | null
   onBack: () => void
@@ -35,16 +37,17 @@ function inferredGivenName(displayName: string, surname: string | null): string 
 export function FacultyOnboardingForm({
   displayName: identityDisplayName,
   surname,
+  facultyName,
   submitting,
   onBack,
   onSubmit,
   error,
 }: FacultyOnboardingProps) {
-  const [givenName, setGivenName] = useState(() => inferredGivenName(identityDisplayName, surname))
-  const [familyName, setFamilyName] = useState(surname ?? '')
-  const [suffix, setSuffix] = useState('')
-  const [middleName, setMiddleName] = useState('')
-  const [displayName, setDisplayName] = useState(identityDisplayName)
+  const [givenName, setGivenName] = useState(() => facultyName?.givenName ?? inferredGivenName(identityDisplayName, surname))
+  const [familyName, setFamilyName] = useState(facultyName?.familyName ?? surname ?? '')
+  const [suffix, setSuffix] = useState(facultyName?.suffix ?? '')
+  const [middleName, setMiddleName] = useState(facultyName?.middleName ?? '')
+  const [displayName, setDisplayName] = useState(facultyName ? facultyName.displayNameOverride ?? '' : identityDisplayName)
   const [submitted, setSubmitted] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -146,7 +149,7 @@ export function FacultyOnboardingForm({
               id="displayName"
               name="displayName"
               autoComplete="name"
-              maxLength={100}
+              maxLength={255}
               value={displayName}
               onChange={(event) => { setDisplayName(event.target.value) }}
               className={inputClass}

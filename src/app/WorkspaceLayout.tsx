@@ -43,7 +43,7 @@ export function WorkspaceLayout() {
 
   const workspace: WorkspaceContext = {
     data,
-    onOnboardFaculty: controller.onboardFaculty,
+    onSaveFacultyName: controller.saveFacultyName,
     onboardingSubmitting: controller.onboardingSubmitting,
     onboardingError: controller.onboardingError,
     cvUploadState: controller.cvUploadState,

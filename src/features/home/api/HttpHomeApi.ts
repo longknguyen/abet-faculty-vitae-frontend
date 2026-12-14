@@ -5,7 +5,6 @@ import type {
   CvProcessingStatus,
   CvUploadReceipt,
   FacultyOnboardingRequest,
-  FacultyOnboardingResponse,
   HomeApi,
 } from './HomeApi'
 
@@ -47,15 +46,25 @@ export class HttpHomeApi implements HomeApi {
     return parseHomeData(response)
   }
 
-  async onboardFaculty(request: FacultyOnboardingRequest, signal?: AbortSignal): Promise<FacultyOnboardingResponse> {
-    const response = await apiFetch('/api/faculty/onboarding', {
-      method: 'POST',
+  onboardFaculty(request: FacultyOnboardingRequest, signal?: AbortSignal): Promise<void> {
+    return this.submitFacultyName('POST', request, signal)
+  }
+
+  updateFacultyName(request: FacultyOnboardingRequest, signal?: AbortSignal): Promise<void> {
+    return this.submitFacultyName('PUT', request, signal)
+  }
+
+  private async submitFacultyName(
+    method: 'POST' | 'PUT',
+    request: FacultyOnboardingRequest,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await apiFetch('/api/faculty/onboarding', {
+      method,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(request),
       signal,
     })
-
-    return await response.json() as FacultyOnboardingResponse
   }
 
   async uploadCv(file: File, signal?: AbortSignal): Promise<CvUploadReceipt> {

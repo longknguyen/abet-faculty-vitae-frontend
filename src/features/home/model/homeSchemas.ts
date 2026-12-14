@@ -21,15 +21,25 @@ export const reviewSectionTypeSchema = z.enum([
   'PUBLICATION_PRESENTATION',
 ])
 
-const nonBlankText = z.string().trim().min(1).max(255)
+const nonBlankName = z.string().trim().min(1)
+const nonBlankText = nonBlankName.max(255)
 const nullableIsoInstant = z.iso.datetime({ offset: true }).nullable()
+
+const facultyNameSchema = z.object({
+  givenName: z.string(),
+  middleName: z.string().nullable(),
+  familyName: z.string(),
+  suffix: z.string().nullable(),
+  displayNameOverride: z.string().nullable(),
+})
 
 export const homeDataSchema = z.object({
   currentUser: z.object({
     id: z.uuid(),
-    displayName: nonBlankText,
+    displayName: nonBlankName,
     surname: nonBlankText.nullable(),
     roles: z.array(roleNameSchema).min(1),
+    facultyName: facultyNameSchema.nullish(),
   }),
   cycle: z
     .object({
@@ -74,7 +84,7 @@ export const homeDataSchema = z.object({
     z.object({
       professorId: z.uuid(),
       facultyCycleRecordId: z.uuid().nullable(),
-      displayName: nonBlankText,
+      displayName: nonBlankName,
       status: facultyCycleStatusSchema.nullable(),
       updatedAt: nullableIsoInstant,
       version: z.number().int().nonnegative().nullable(),
@@ -84,6 +94,7 @@ export const homeDataSchema = z.object({
 })
 
 export type HomeData = z.infer<typeof homeDataSchema>
+export type FacultyName = z.infer<typeof facultyNameSchema>
 export type RoleName = z.infer<typeof roleNameSchema>
 export type FacultyCycleStatus = z.infer<typeof facultyCycleStatusSchema>
 export type FacultyRecord = HomeData['facultyRecords'][number]
